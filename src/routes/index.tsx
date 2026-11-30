@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import MarbleSprite from "@/components/originkit/ui/marble-sprite";
+import CobaltSprite from "@/components/originkit/ui/cobalt-sprite";
 import {
   Rocket,
   Code2,
@@ -1031,8 +1031,8 @@ function DiagonalCurtainReveal() {
         }`}
       >
         <div className="relative group flex flex-col items-center gap-3">
-          <div className="w-48 h-48 sm:w-56 sm:h-56 rounded-full overflow-hidden shadow-[0_0_60px_rgba(20,0,246,0.35)] group-hover:scale-105 transition-transform duration-300">
-            <MarbleSprite follow="page" spriteColor="#1400F6" background="#050b08" scale={90} />
+          <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden shadow-[0_0_60px_rgba(20,0,246,0.35)] group-hover:scale-105 transition-transform duration-300">
+            <CobaltSprite />
           </div>
           <div className="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/40 backdrop-blur-xl text-xs font-mono font-bold uppercase tracking-[0.25em] text-emerald-300 shadow-lg">
             Tap to Enter
