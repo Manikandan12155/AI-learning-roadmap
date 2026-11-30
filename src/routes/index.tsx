@@ -959,9 +959,82 @@ const RADIAL_PROVIDERS = [
   },
 ];
 
+function CobaltGlassFallback() {
+  const [gaze, setGaze] = useState({ x: 4, y: -2 });
+  const [blink, setBlink] = useState(false);
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const nx = (e.clientX / window.innerWidth - 0.5) * 18;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 14;
+      setGaze({ x: nx, y: ny });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    const blinkId = setInterval(() => {
+      setBlink(true);
+      setTimeout(() => setBlink(false), 140);
+    }, 3200);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      clearInterval(blinkId);
+    };
+  }, []);
+
+  return (
+    <div className="relative w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden select-none">
+      {/* Outer Glass Sphere Rim */}
+      <div className="relative w-[82%] h-[82%] rounded-full border-2 border-white/80 shadow-[0_0_25px_rgba(255,255,255,0.25),inset_0_0_20px_rgba(255,255,255,0.18)] flex items-center justify-center overflow-hidden">
+        {/* Top-Right Studio Specular Highlights */}
+        <div className="absolute top-3 right-6 w-10 h-2 rounded-full bg-white/90 rotate-[28deg] blur-[0.5px] pointer-events-none" />
+        <div className="absolute top-6 right-4 w-5 h-1.5 rounded-full bg-white/80 rotate-[42deg] blur-[0.5px] pointer-events-none" />
+
+        {/* Cobalt Blue 3D Sphere */}
+        <div
+          className="relative w-[62%] h-[62%] rounded-full shadow-[inset_-10px_-12px_24px_rgba(0,0,40,0.75),inset_8px_8px_18px_rgba(140,160,255,0.55),0_0_25px_rgba(20,0,246,0.5)] flex items-center justify-center transition-transform duration-100 ease-out"
+          style={{
+            background: "radial-gradient(circle at 35% 30%, #6366f1 0%, #1400F6 55%, #09006b 100%)",
+            transform: `translate(${gaze.x * 0.35}px, ${gaze.y * 0.35}px)`,
+          }}
+        >
+          {/* Two Pill Eyes following cursor */}
+          <div
+            className="flex items-center gap-2.5 transition-transform duration-75 ease-out"
+            style={{ transform: `translate(${gaze.x}px, ${gaze.y}px)` }}
+          >
+            <div
+              className={`w-2.5 rounded-full bg-[#F3F2F8] shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all duration-100 ${
+                blink ? "h-0.5" : "h-6"
+              }`}
+            />
+            <div
+              className={`w-2.5 rounded-full bg-[#F3F2F8] shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all duration-100 ${
+                blink ? "h-0.5" : "h-6"
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Lower Frosted Glass Half + Tilted Seam */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-b from-white/20 via-white/10 to-white/25 backdrop-blur-[3px] border-t-2 border-white/85 pointer-events-none"
+          style={{ transform: "rotate(-12deg) scale(1.15)", transformOrigin: "center" }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function DiagonalCurtainReveal() {
   const [isOpening, setIsOpening] = useState(false);
   const [isGone, setIsGone] = useState(false);
+  const [hasWebGL] = useState(() => {
+    try {
+      const c = document.createElement("canvas");
+      return !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
+    } catch {
+      return false;
+    }
+  });
 
   if (isGone) return null;
 
@@ -1032,7 +1105,7 @@ function DiagonalCurtainReveal() {
       >
         <div className="relative group flex flex-col items-center gap-3">
           <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden shadow-[0_0_60px_rgba(20,0,246,0.35)] group-hover:scale-105 transition-transform duration-300">
-            <CobaltSprite />
+            {hasWebGL ? <CobaltSprite /> : <CobaltGlassFallback />}
           </div>
           <div className="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/40 backdrop-blur-xl text-xs font-mono font-bold uppercase tracking-[0.25em] text-emerald-300 shadow-lg">
             Tap to Enter
