@@ -38,11 +38,13 @@ import {
   Cpu,
   ShieldAlert,
   MessageSquare,
+  HelpCircle,
 } from "lucide-react";
 import { ROADMAP, TOTAL_TOPICS, type Level } from "@/data/roadmap";
 import { getLabForTopic } from "@/data/labExperiments";
 import { AIExplainPanel } from "@/components/AIExplainPanel";
 import { AIKeysModal } from "@/components/AIKeysModal";
+import { AINotesModal } from "@/components/AINotesModal";
 import { AboutModal } from "@/components/AboutModal";
 import { AuthModal } from "@/components/AuthModal";
 import { SettingsModal } from "@/components/SettingsModal";
@@ -127,6 +129,7 @@ function HomePage() {
   const [query, setQuery] = useState("");
   const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
+  const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAILabModalOpen, setIsAILabModalOpen] = useState(false);
@@ -366,6 +369,7 @@ function HomePage() {
         onToggleTheme={toggleTheme}
         onOpenKeyModal={() => setIsKeyModalOpen(true)}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
+        onOpenNotesModal={() => setIsNotesModalOpen(true)}
         onOpenAILabModal={() => {
           setActiveLabTopic(null);
           setIsAILabModalOpen(true);
@@ -386,6 +390,7 @@ function HomePage() {
         pct={pct}
         completedLevels={completedLevels}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
+        onOpenNotesModal={() => setIsNotesModalOpen(true)}
       />
       <BenefitsMarquee />
       <div className="mt-10">
@@ -517,6 +522,11 @@ function HomePage() {
       <AboutModal
         isOpen={isAboutModalOpen}
         onClose={() => setIsAboutModalOpen(false)}
+      />
+
+      <AINotesModal
+        isOpen={isNotesModalOpen}
+        onClose={() => setIsNotesModalOpen(false)}
       />
 
       <AuthModal
@@ -655,6 +665,7 @@ function Header({
   onToggleTheme,
   onOpenKeyModal,
   onOpenAboutModal,
+  onOpenNotesModal,
   onOpenAILabModal,
   currentUser,
   onOpenAuthModal,
@@ -672,6 +683,7 @@ function Header({
   onToggleTheme: () => void;
   onOpenKeyModal: () => void;
   onOpenAboutModal: () => void;
+  onOpenNotesModal: () => void;
   onOpenAILabModal: () => void;
   onOpenAuthModal: () => void;
   onOpenSettingsModal: () => void;
@@ -706,6 +718,15 @@ function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* AI Learning Notes Button (?) */}
+          <button
+            onClick={onOpenNotesModal}
+            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all shadow-sm"
+            title="AI Learning Notes"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
+
           {/* About Creator Button */}
           <button
             onClick={onOpenAboutModal}
@@ -1025,8 +1046,11 @@ function CobaltGlassFallback() {
 }
 
 function DiagonalCurtainReveal() {
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [isOpening, setIsOpening] = useState(false);
   const [isGone, setIsGone] = useState(false);
+  const isDetonating = countdown !== null;
+  const [now, setNow] = useState(() => new Date());
   const [hasWebGL] = useState(() => {
     try {
       const c = document.createElement("canvas");
@@ -1036,13 +1060,25 @@ function DiagonalCurtainReveal() {
     }
   });
 
+  useEffect(() => {
+    if (isGone) return;
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [isGone]);
+
   if (isGone) return null;
 
   const handleOpen = () => {
-    if (isOpening) return;
-    setIsOpening(true);
-    window.dispatchEvent(new Event("scg-curtain-opened"));
-    setTimeout(() => setIsGone(true), 950);
+    if (isDetonating || isOpening) return;
+    setCountdown(3);
+    setTimeout(() => setCountdown(2), 1000);
+    setTimeout(() => setCountdown(1), 2000);
+    setTimeout(() => {
+      setCountdown(null);
+      setIsOpening(true);
+      window.dispatchEvent(new Event("scg-curtain-opened"));
+      setTimeout(() => setIsGone(true), 950);
+    }, 3000);
   };
 
   const ease = "transition-transform duration-[900ms] ease-[cubic-bezier(0.77,0,0.175,1)] will-change-transform";
@@ -1097,15 +1133,53 @@ function DiagonalCurtainReveal() {
         <line x1="100" y1="0" x2="0" y2="100" stroke="rgba(52,199,89,0.35)" strokeWidth="0.25" />
       </svg>
 
+      {/* Explosion Shockwave, Flash & Full-Screen White Smoke */}
+      {isOpening && (
+        <div className="fixed inset-0 pointer-events-none z-30 flex items-center justify-center overflow-hidden">
+          <div className="absolute inset-0 bg-white/85 backdrop-blur-md animate-[pulse_0.9s_ease-out_1] opacity-0" />
+          <div className="w-[45vw] h-[45vw] rounded-full bg-white/95 blur-3xl animate-[ping_0.85s_cubic-bezier(0,0,0.2,1)_1] opacity-0" />
+          <div className="absolute w-[75vw] h-[75vw] rounded-full bg-white/75 blur-[90px] animate-[ping_1s_cubic-bezier(0,0,0.2,1)_1] opacity-0" />
+          <div className="absolute w-72 h-72 rounded-full border-4 border-white/90 shadow-[0_0_100px_rgba(255,255,255,0.95)] animate-[ping_0.7s_cubic-bezier(0,0,0.2,1)_1] opacity-0" />
+        </div>
+      )}
+
       {/* Center Seal Trigger */}
       <div
         className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-500 ${
-          isOpening ? "opacity-0 scale-150" : "opacity-100 scale-100"
+          isOpening ? "opacity-0 scale-[2.2]" : "opacity-100 scale-100"
         }`}
       >
-        <div className="relative group flex flex-col items-center gap-3">
-          <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden shadow-[0_0_60px_rgba(20,0,246,0.35)] group-hover:scale-105 transition-transform duration-300">
+        <div
+          className={`relative group flex flex-col items-center gap-3 ${
+            isDetonating ? "animate-[pulse_0.12s_ease-in-out_infinite] scale-110" : ""
+          }`}
+        >
+          <div
+            className={`relative w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden transition-all duration-150 ${
+              isDetonating
+                ? "shadow-[0_0_90px_rgba(239,68,68,0.95)] ring-4 ring-red-500/90 brightness-150"
+                : "shadow-[0_0_60px_rgba(20,0,246,0.35)] group-hover:scale-105"
+            }`}
+          >
             {hasWebGL ? <CobaltSprite /> : <CobaltGlassFallback />}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-10">
+              {isDetonating ? (
+                <div className="font-mono text-5xl sm:text-6xl font-black text-red-400 drop-shadow-[0_0_20px_rgba(239,68,68,0.95)] tabular-nums">
+                  {countdown}
+                </div>
+              ) : (
+                <div className="font-mono text-xl sm:text-2xl font-bold tracking-wider text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] tabular-nums">
+                  {now
+                    .toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hour12: true,
+                    })
+                    .replace(/\s?(AM|PM)$/i, "")}
+                </div>
+              )}
+            </div>
           </div>
           <div className="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/40 backdrop-blur-xl text-xs font-mono font-bold uppercase tracking-[0.25em] text-emerald-300 shadow-lg">
             Tap to Enter
@@ -1333,11 +1407,13 @@ function Hero({
   pct,
   completedLevels,
   onOpenAboutModal,
+  onOpenNotesModal,
 }: {
   done: number;
   pct: number;
   completedLevels: number;
   onOpenAboutModal: () => void;
+  onOpenNotesModal: () => void;
 }) {
   return (
     <section className="relative overflow-hidden">
