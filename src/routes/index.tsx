@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import MarbleSprite from "@/components/originkit/ui/marble-sprite";
 import {
   Rocket,
   Code2,
@@ -1029,11 +1030,9 @@ function DiagonalCurtainReveal() {
           isOpening ? "opacity-0 scale-150" : "opacity-100 scale-100"
         }`}
       >
-        <div className="relative group flex flex-col items-center gap-4">
-          <div className="absolute -inset-6 rounded-full bg-emerald-500/20 blur-2xl animate-pulse pointer-events-none" />
-          <div className="relative w-20 h-20 rounded-3xl border border-emerald-400/60 bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 grid place-items-center text-black shadow-[0_0_50px_rgba(52,199,89,0.75)] group-hover:scale-110 transition-transform duration-300">
-            <Zap className="h-9 w-9 stroke-[2.5]" />
-            <span className="absolute -inset-2 rounded-3xl border border-emerald-400/50 animate-ping pointer-events-none" />
+        <div className="relative group flex flex-col items-center gap-3">
+          <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-full overflow-hidden shadow-[0_0_60px_rgba(16,185,129,0.35)] group-hover:scale-105 transition-transform duration-300">
+            <MarbleSprite follow="page" spriteColor="#10B981" background="#050b08" scale={95} />
           </div>
           <div className="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/40 backdrop-blur-xl text-xs font-mono font-bold uppercase tracking-[0.25em] text-emerald-300 shadow-lg">
             Tap to Enter
