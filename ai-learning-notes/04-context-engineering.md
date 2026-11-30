@@ -1,5 +1,7 @@
 # AI Learning Notes - 04: Context Engineering
 
+![Context Window & Lost in the Middle](/notes/04-context-window.jpg)
+
 ## 1. Context Engineering na enna?
 Normal Prompt Engineering na **"Enna kelvi kekkurathu"** nu yosikkurathu.
 Context Engineering na **"AI-oda memory (Context Window) kulla enna data, enna order la, evlo alavu poganum"** nu design panrathu.

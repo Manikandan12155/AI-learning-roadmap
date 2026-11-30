@@ -1,5 +1,7 @@
 # AI Learning Notes - 03: AI Agents & Tools
 
+![AI Agent Think-Act-Observe Loop](/notes/03-agent-loop.jpg)
+
 ## 1. Normal AI (Chatbot) vs AI Agent
 * **Normal AI (Chatbot):** Neenga question ketta, text ah mattum reply pannum. Athala unga files ah edit pannaavo, terminal la command run pannaavo mudiyathu. *(Ex: Normal ChatGPT chat)*
 * **AI Agent:** Athuku **Brain (LLM) + Hands (Tools)** rendume irukkum. Neenga oru goal sonna, athuve plan panni, files read panni, code edit panni, test run panni mudikkum. *(Ex: Antigravity)*

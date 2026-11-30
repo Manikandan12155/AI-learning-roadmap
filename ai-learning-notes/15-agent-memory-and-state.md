@@ -1,5 +1,7 @@
 # AI Learning Notes - 15: Agent Memory & State Management
 
+![Agent State Graph & Memory](/notes/15-state-graph.jpg)
+
 ## 1. Agent Memory (Short-Term vs Long-Term)
 Normal chat close panna, AI ellathaiyum maranthudum. Production agents ku 2 types of memory venum:
 * **Short-Term Memory (Thread/Session):** Current conversation history & intermediate tool results.

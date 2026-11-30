@@ -1,5 +1,7 @@
 # AI Learning Notes - 01: Prompting, Control & Mastery
 
+![4-Part Prompt Formula](/notes/01-prompt-formula.jpg)
+
 ## 1. AI kitta yepdi pesurathu? (4-Part Prompt Formula)
 Complex tasks ku intha 4-part structure use panna AI accurate ah output kudukum:
 1. **Role:** AI-ku oru character kudunga. *(Ex: "Nee oru senior Python backend developer...")*

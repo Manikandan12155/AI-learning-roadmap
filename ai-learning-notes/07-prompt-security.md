@@ -1,5 +1,7 @@
 # AI Learning Notes - 07: Prompt Security, Injection & Guardrails
 
+![Prompt Security & Guardrails Pipeline](/notes/07-prompt-security.jpg)
+
 Neenga oru AI app build panreenga na, users athai **hack / manipulate** panna try pannuvanga. Athai epdi prevent panrathu nu paakalam.
 
 ---

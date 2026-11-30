@@ -1,5 +1,7 @@
 # AI Learning Notes - 10: Custom Agents & MCP
 
+![MCP Universal USB-C Hub](/notes/10-mcp-usb-c.jpg)
+
 ## 1. Custom AI Agent Build Panrathu Epdi?
 Oru custom agent build panna 4 vishayangal venum:
 1. **LLM (Brain):** Gemini / Claude / GPT.

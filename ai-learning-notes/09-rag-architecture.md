@@ -1,5 +1,7 @@
 # AI Learning Notes - 09: RAG Architecture (Retrieval-Augmented Generation)
 
+![RAG 2-Phase Architecture](/notes/09-rag-architecture.jpg)
+
 ## 1. RAG na enna? Yen venum?
 AI-ku internet la irukkura general knowledge theriyum, aana **ungaloa company PDFs, private Database, illa latest codebase** paththi theriyathu.
 * **RAG** na: User kelvi kekkum pothu, first ungaloda own data la irunthu **relevant info ah search panni eduthu**, atha AI-oda prompt la kuduthu answer panna vekkurathu.

@@ -1,5 +1,7 @@
 # AI Learning Notes - 11: AI Evals (Evaluation & Testing)
 
+![AI Evals Pipeline](/notes/11-ai-evals.jpg)
+
 ## 1. AI Evals na enna? Yen romba mukkiyam?
 Normal coding la `if/else` irukkum, so unit test easy. Aana AI probabilistic — ore prompt ku sila time different answers varum.
 * **"Vibe Check" (Thappu):** 2-3 vaati test panni *"nalla work aaguthu"* nu namburaathu.

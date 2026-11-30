@@ -39,19 +39,20 @@ import {
   ShieldAlert,
   MessageSquare,
   HelpCircle,
+  Briefcase,
 } from "lucide-react";
 import { ROADMAP, TOTAL_TOPICS, type Level } from "@/data/roadmap";
 import { getLabForTopic } from "@/data/labExperiments";
 import { AIExplainPanel } from "@/components/AIExplainPanel";
 import { AIKeysModal } from "@/components/AIKeysModal";
 import { AINotesModal } from "@/components/AINotesModal";
+import { AIRolesModal } from "@/components/AIRolesModal";
 import { AboutModal } from "@/components/AboutModal";
 import { AuthModal } from "@/components/AuthModal";
 import { SettingsModal } from "@/components/SettingsModal";
 import { AILabModal } from "@/components/AILabModal";
 import { ContentProtection } from "@/components/ContentProtection";
 // import { LaunchCountdownModal } from "@/components/LaunchCountdownModal";
-import { CertificateModal } from "@/components/CertificateModal";
 import { BattlePassJourney } from "@/components/BattlePassJourney";
 import { StudyScheduleModal } from "@/components/StudyScheduleModal";
 import { LeaderboardModal } from "@/components/LeaderboardModal";
@@ -59,7 +60,6 @@ import { LegalModal, type LegalDocType } from "@/components/LegalModal";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import {
   GoogleCalendarIcon,
-  CertificateDiplomaIcon,
   LeaderboardTrophyIcon,
   SettingsGearIcon,
   AboutSparkleIcon,
@@ -67,7 +67,6 @@ import {
 import {
   Icon3DLeaderboard,
   Icon3DCalendar,
-  Icon3DCertificate,
   Icon3DAbout,
   Icon3DSettings,
   Icon3DAILab,
@@ -130,11 +129,11 @@ function HomePage() {
   const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
+  const [isRolesModalOpen, setIsRolesModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAILabModalOpen, setIsAILabModalOpen] = useState(false);
   const [activeLabTopic, setActiveLabTopic] = useState<string | null>(null);
-  const [isCertificateModalOpen, setIsCertificateModalOpen] = useState(false);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
@@ -370,6 +369,7 @@ function HomePage() {
         onOpenKeyModal={() => setIsKeyModalOpen(true)}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
         onOpenNotesModal={() => setIsNotesModalOpen(true)}
+        onOpenRolesModal={() => setIsRolesModalOpen(true)}
         onOpenAILabModal={() => {
           setActiveLabTopic(null);
           setIsAILabModalOpen(true);
@@ -379,7 +379,6 @@ function HomePage() {
           setIsAuthModalOpen(true);
         }}
         onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
-        onOpenCertificateModal={() => setIsCertificateModalOpen(true)}
         onOpenScheduleModal={() => setIsScheduleModalOpen(true)}
         onOpenLeaderboardModal={() => setIsLeaderboardModalOpen(true)}
         onSignOut={handleSignOut}
@@ -391,6 +390,7 @@ function HomePage() {
         completedLevels={completedLevels}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
         onOpenNotesModal={() => setIsNotesModalOpen(true)}
+        onOpenRolesModal={() => setIsRolesModalOpen(true)}
       />
       <BenefitsMarquee />
       <div className="mt-10">
@@ -402,8 +402,7 @@ function HomePage() {
         <BattlePassJourney
           completedTopicsCount={done}
           totalTopicsCount={TOTAL_TOPICS}
-          onOpenCertificateModal={() => setIsCertificateModalOpen(true)}
-        />
+          />
 
         <Controls
           filter={filter}
@@ -529,6 +528,11 @@ function HomePage() {
         onClose={() => setIsNotesModalOpen(false)}
       />
 
+      <AIRolesModal
+        isOpen={isRolesModalOpen}
+        onClose={() => setIsRolesModalOpen(false)}
+      />
+
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
@@ -567,15 +571,6 @@ function HomePage() {
           setActiveLabTopic(null);
         }}
         initialTopicName={activeLabTopic}
-      />
-
-      <CertificateModal
-        isOpen={isCertificateModalOpen}
-        onClose={() => setIsCertificateModalOpen(false)}
-        currentUser={currentUser}
-        doneCount={done}
-        totalCount={TOTAL_TOPICS}
-        completedLevels={completedLevels}
       />
 
       <StudyScheduleModal
@@ -622,15 +617,6 @@ function HomePage() {
             <Icon3DCalendar className="w-8 h-8 drop-shadow-[0_2px_8px_rgba(59,130,246,0.35)]" />
           </button>
 
-          {/* 3. Certificate (Center Highlight 3D Gold Medal) */}
-          <button
-            onClick={() => setIsCertificateModalOpen(true)}
-            className="p-2 -my-2 rounded-2xl bg-gradient-to-b from-amber-500/20 to-transparent border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.35)] active:scale-90 transition transform"
-            title="Verifiable Certificates"
-          >
-            <Icon3DCertificate className="w-9 h-9" />
-          </button>
-
           {/* 4. Settings Hub (3D Chrome Gear) */}
           <button
             onClick={() => setIsSettingsModalOpen(true)}
@@ -666,11 +652,11 @@ function Header({
   onOpenKeyModal,
   onOpenAboutModal,
   onOpenNotesModal,
+  onOpenRolesModal,
   onOpenAILabModal,
   currentUser,
   onOpenAuthModal,
   onOpenSettingsModal,
-  onOpenCertificateModal,
   onOpenScheduleModal,
   onOpenLeaderboardModal,
   onSignOut,
@@ -684,10 +670,10 @@ function Header({
   onOpenKeyModal: () => void;
   onOpenAboutModal: () => void;
   onOpenNotesModal: () => void;
+  onOpenRolesModal: () => void;
   onOpenAILabModal: () => void;
   onOpenAuthModal: () => void;
   onOpenSettingsModal: () => void;
-  onOpenCertificateModal: () => void;
   onOpenScheduleModal: () => void;
   onOpenLeaderboardModal: () => void;
   onSignOut: () => void;
@@ -718,6 +704,15 @@ function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* AI Roles Explorer Button */}
+          <button
+            onClick={onOpenRolesModal}
+            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all shadow-sm"
+            title="AI Roles (A–Z)"
+          >
+            <Briefcase className="h-4 w-4" />
+          </button>
+
           {/* AI Learning Notes Button (?) */}
           <button
             onClick={onOpenNotesModal}
@@ -776,15 +771,6 @@ function Header({
               title="Add 30-min Daily AI Study Slot to Google Calendar"
             >
               <Icon3DCalendar className="h-5 w-5" />
-            </button>
-
-            {/* Certificate Button */}
-            <button
-              onClick={onOpenCertificateModal}
-              className="h-8 w-8 rounded-full grid place-items-center border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 transition-all shadow-[0_0_10px_rgba(245,158,11,0.2)]"
-              title="View Verifiable Certificate for Naukri, LinkedIn & Indeed"
-            >
-              <Icon3DCertificate className="h-5 w-5" />
             </button>
 
             {/* Settings & Profile Hub Button */}
@@ -1408,12 +1394,14 @@ function Hero({
   completedLevels,
   onOpenAboutModal,
   onOpenNotesModal,
+  onOpenRolesModal,
 }: {
   done: number;
   pct: number;
   completedLevels: number;
   onOpenAboutModal: () => void;
   onOpenNotesModal: () => void;
+  onOpenRolesModal: () => void;
 }) {
   return (
     <section className="relative overflow-hidden">

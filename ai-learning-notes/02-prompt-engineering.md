@@ -1,5 +1,7 @@
 # AI Learning Notes - 02: Prompt Engineering
 
+![Prompt Engineering Techniques](/notes/02-prompt-engineering.jpg)
+
 ## 1. Prompt Engineering na enna?
 AI kitta irunthu **exact ah, accurate ah, namma expect panra format la** output vaanga, namma question ah structure panni kekkura skill thaan Prompt Engineering.
 

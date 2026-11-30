@@ -1,5 +1,7 @@
 # AI Learning Notes - 06: Structured Outputs & Function Calling
 
+![Structured Outputs Pipeline](/notes/06-structured-outputs.jpg)
+
 ## 1. Problem Enna?
 Normal ah AI kitta `"JSON la kodu"` nu sonna, athu sila time:
 * Extra text serthu kudukum (`"Here is your JSON: ```json ... ```"`),

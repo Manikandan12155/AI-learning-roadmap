@@ -1,5 +1,7 @@
 # AI Learning Notes - 08: LLM APIs & Parameters
 
+![LLM API Parameters](/notes/08-llm-params.jpg)
+
 Python/JS la irunthu Gemini, OpenAI, or Claude APIs call pannum pothu, AI-oda behavior ah control panra main knobs (parameters) ithaan:
 
 ---

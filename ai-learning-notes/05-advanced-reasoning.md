@@ -1,5 +1,7 @@
 # AI Learning Notes - 05: Advanced Reasoning Patterns
 
+![Advanced Reasoning Patterns](/notes/05-advanced-reasoning.jpg)
+
 Normal ah AI kitta kelvi ketta, athu ore shot la answer sollum. Aana **complex bugs, architecture design, math, or logic** ku intha 4 advanced reasoning patterns use panna AI accuracy romba adhigam aagum:
 
 ---
