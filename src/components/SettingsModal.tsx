@@ -23,6 +23,7 @@ interface SettingsModalProps {
   activeProviderName: string | null;
   onOpenAuthModal: () => void;
   onOpenAILabModal: () => void;
+  onOpenPromptStudio?: () => void;
   onSignOut: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
@@ -41,6 +42,7 @@ export function SettingsModal({
   activeProviderName,
   onOpenAuthModal,
   onOpenAILabModal,
+  onOpenPromptStudio,
   onSignOut,
   theme,
   onToggleTheme,
@@ -209,6 +211,27 @@ export function SettingsModal({
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
+            {/* AI Prompt Studio Card */}
+            {onOpenPromptStudio && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenPromptStudio();
+                }}
+                className="text-left rounded-xl border border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 p-4 transition flex items-center justify-between gap-3 sm:col-span-2"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-foreground">AI Prompt Studio</p>
+                    <p className="text-[11px] text-muted-foreground">Score &amp; enhance your prompts with live AI</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              </button>
+            )}
           </div>
         </div>
       </div>

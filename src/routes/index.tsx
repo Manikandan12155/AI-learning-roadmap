@@ -30,6 +30,7 @@ import {
   Moon,
   Newspaper,
   Mic,
+  Wand2,
   Lock,
   Settings,
   Award,
@@ -83,6 +84,7 @@ import { syncUserProgressToCloud, loadUserProgressFromCloud, syncSuspiciousActiv
 import { loadRoadmapFromDb } from "@/utils/roadmapDb";
 import { AINewsModal } from "@/components/AINewsModal";
 import { AIMockInterviewModal } from "@/components/AIMockInterviewModal";
+import { PromptPlaygroundModal } from "@/components/PromptPlaygroundModal";
 import { AI_PROVIDERS } from "@/data/aiProviders";
 import { AIRouterPipelines } from "@/components/AIRouterPipelines";
 import heroImg from "@/assets/hero-neural.jpg";
@@ -385,6 +387,7 @@ function HomePage() {
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
   const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
   const [mockInterviewTopic, setMockInterviewTopic] = useState<string | null>(null);
+  const [isPromptStudioOpen, setIsPromptStudioOpen] = useState(false);
   const [quizGateTopicKey, setQuizGateTopicKey] = useState<string | null>(null);
   const [quizAnswer, setQuizAnswer] = useState("");
   const [studyVideoTopic, setStudyVideoTopic] = useState<string | null>(null);
@@ -665,6 +668,11 @@ function HomePage() {
       <AINewsModal
         isOpen={isNewsModalOpen}
         onClose={() => setIsNewsModalOpen(false)}
+      />
+      <PromptPlaygroundModal
+        isOpen={isPromptStudioOpen}
+        onClose={() => setIsPromptStudioOpen(false)}
+        onOpenKeySettings={() => setIsKeyModalOpen(true)}
       />
       <AIMockInterviewModal
         isOpen={isMockInterviewOpen}
@@ -994,10 +1002,19 @@ function HomePage() {
           }
           setIsMockInterviewOpen(true);
         }}
+        onOpenPromptStudio={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to use AI Prompt Studio.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsPromptStudioOpen(true);
+        }}
         onOpenAILabModal={() => {
           setActiveLabTopic(null);
           setIsAILabModalOpen(true);
         }}
+        onOpenPromptStudio={() => setIsPromptStudioOpen(true)}
         onOpenAuthModal={() => {
           setAuthReason("Sign in with Google to sync your roadmap progress and unlock full AI study features.");
           setIsAuthModalOpen(true);
@@ -1053,6 +1070,14 @@ function HomePage() {
             return;
           }
           setIsMockInterviewOpen(true);
+        }}
+        onOpenPromptStudio={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to use AI Prompt Studio.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsPromptStudioOpen(true);
         }}
       />
       <BenefitsMarquee />
@@ -1477,6 +1502,7 @@ function Header({
   onOpenRolesModal,
   onOpenNewsModal,
   onOpenMockInterview,
+  onOpenPromptStudio,
   onOpenAILabModal,
   currentUser,
   onOpenAuthModal,
@@ -1497,6 +1523,7 @@ function Header({
   onOpenRolesModal: () => void;
   onOpenNewsModal: () => void;
   onOpenMockInterview: () => void;
+  onOpenPromptStudio: () => void;
   onOpenAILabModal: () => void;
   onOpenAuthModal: () => void;
   onOpenSettingsModal: () => void;
@@ -1530,6 +1557,15 @@ function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* AI Prompt Studio Button */}
+          <button
+            onClick={onOpenPromptStudio}
+            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-emerald-400 hover:border-emerald-400/40 transition-all shadow-sm"
+            title="AI Prompt Studio"
+          >
+            <Wand2 className="h-4 w-4" />
+          </button>
+
           {/* AI News Button */}
           <button
             onClick={onOpenNewsModal}
@@ -1606,20 +1642,6 @@ function Header({
               title="Add 30-min Daily AI Study Slot to Google Calendar"
             >
               <Icon3DCalendar className="h-5 w-5" />
-            </button>
-
-            {/* Settings & Profile Hub Button */}
-            <button
-              onClick={onOpenSettingsModal}
-              className={`h-8 w-8 rounded-full relative grid place-items-center border transition-all ${
-                hasApiKey
-                  ? "bg-primary/10 border-primary/40 text-primary-glow hover:bg-primary/20 shadow-sm"
-                  : "bg-surface-2 border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
-              }`}
-              title="Settings (Profile, Journey Track, AI Keys)"
-            >
-              <Icon3DSettings className="h-5 w-5" />
-              {hasApiKey && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />}
             </button>
           </div>
 
@@ -2243,6 +2265,7 @@ function Hero({
   onOpenRolesModal,
   onOpenNewsModal,
   onOpenMockInterview,
+  onOpenPromptStudio,
 }: {
   done: number;
   pct: number;
@@ -2253,6 +2276,7 @@ function Hero({
   onOpenRolesModal: () => void;
   onOpenNewsModal: () => void;
   onOpenMockInterview: () => void;
+  onOpenPromptStudio: () => void;
 }) {
   return (
     <section className="relative overflow-hidden">
