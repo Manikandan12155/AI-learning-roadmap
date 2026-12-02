@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { KeyRound, Sparkles, X, ExternalLink, Check, Trash2, ShieldCheck, Zap } from "lucide-react";
-import { AI_PROVIDERS, type AIProviderConfig } from "@/data/aiProviders";
-import { BrandLogo } from "./BrandLogo";
+import React, { useState } from "react";
+import { KeyRound, X, RefreshCw, Check, Sparkles } from "lucide-react";
+import { detectAIProvider, fetchLiveModelsForKey } from "@/utils/universalAI";
 
 interface AIKeysModalProps {
   isOpen: boolean;
@@ -10,257 +9,163 @@ interface AIKeysModalProps {
 }
 
 export function AIKeysModal({ isOpen, onClose, onKeysUpdated }: AIKeysModalProps) {
-  const [selectedProviderId, setSelectedProviderId] = useState<string>("gemini");
-  const [keysState, setKeysState] = useState<Record<string, string>>({});
-  const [inputVal, setInputVal] = useState("");
-  const [saveSuccess, setSaveSuccess] = useState(false);
-
-  const selectedProvider: AIProviderConfig =
-    AI_PROVIDERS.find((p) => p.id === selectedProviderId) || AI_PROVIDERS[0];
-
-  useEffect(() => {
-    if (isOpen) {
-      const loaded: Record<string, string> = {};
-      AI_PROVIDERS.forEach((p) => {
-        try {
-          const val = localStorage.getItem(p.keyStorageKey);
-          if (val) loaded[p.id] = val;
-        } catch (e) {
-          console.error(e);
-        }
-      });
-      setKeysState(loaded);
-      setInputVal(loaded[selectedProviderId] || "");
-    }
-  }, [isOpen, selectedProviderId]);
-
-  const handleSelectProvider = (provId: string) => {
-    setSelectedProviderId(provId);
-    setInputVal(keysState[provId] || "");
-    setSaveSuccess(false);
-  };
-
-  const handleSaveCurrent = () => {
-    const trimmed = inputVal.trim();
-    if (!trimmed) return;
+  const [inputVal, setInputVal] = useState(() => {
     try {
-      localStorage.setItem(selectedProvider.keyStorageKey, trimmed);
-      setKeysState((prev) => ({ ...prev, [selectedProviderId]: trimmed }));
-      setSaveSuccess(true);
-      onKeysUpdated();
-      setTimeout(() => setSaveSuccess(false), 1500);
-    } catch (e) {
-      console.error(e);
+      return localStorage.getItem("gemini_user_api_key") || "";
+    } catch {
+      return "";
     }
-  };
-
-  const handleRemoveCurrent = () => {
+  });
+  const [customBaseUrl, setCustomBaseUrl] = useState("");
+  const [liveModels, setLiveModels] = useState<{ id: string; name: string }[]>([]);
+  const [selectedModel, setSelectedModel] = useState(() => {
     try {
-      localStorage.removeItem(selectedProvider.keyStorageKey);
-      setKeysState((prev) => {
-        const next = { ...prev };
-        delete next[selectedProviderId];
-        return next;
-      });
-      setInputVal("");
-      onKeysUpdated();
-    } catch (e) {
-      console.error(e);
+      return localStorage.getItem("gemini_user_model") || "";
+    } catch {
+      return "";
     }
-  };
+  });
+  const [syncing, setSyncing] = useState(false);
 
   if (!isOpen) return null;
 
+  const detected = inputVal.trim() ? detectAIProvider(inputVal, customBaseUrl) : null;
+
+  async function handleSync() {
+    const key = inputVal.trim();
+    if (!key) return;
+    setSyncing(true);
+    try {
+      const models = await fetchLiveModelsForKey(key, customBaseUrl);
+      setLiveModels(models);
+      if (models.length > 0 && !selectedModel) {
+        setSelectedModel(models[0].id);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  function handleSave() {
+    const key = inputVal.trim();
+    if (!key) return;
+    localStorage.setItem("gemini_user_api_key", key);
+    if (selectedModel) {
+      localStorage.setItem("gemini_user_model", selectedModel);
+    }
+    onKeysUpdated();
+    onClose();
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-border/80 bg-card shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh]">
-        {/* Left Sidebar: 5 Providers List */}
-        <div className="w-full md:w-5/12 bg-surface/80 border-b md:border-b-0 md:border-r border-border p-4 space-y-2 overflow-y-auto">
-          <div className="flex items-center gap-2 px-2 py-1">
-            <Zap className="h-4 w-4 text-primary" />
-            <h4 className="font-display font-semibold text-xs text-foreground uppercase tracking-wider">
-              Free AI Providers
-            </h4>
-          </div>
-
-          <div className="space-y-1">
-            {AI_PROVIDERS.map((prov) => {
-              const isConnected = !!keysState[prov.id];
-              const isSelected = selectedProviderId === prov.id;
-
-              return (
-                <button
-                  key={prov.id}
-                  onClick={() => handleSelectProvider(prov.id)}
-                  className={`w-full text-left p-3 rounded-xl border text-xs transition-all flex items-center justify-between gap-2.5 ${
-                    isSelected
-                      ? "bg-primary/15 border-primary/50 text-foreground shadow-sm"
-                      : "bg-surface-2/40 border-border/60 text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-6 w-6 rounded-lg bg-surface-2 border border-border grid place-items-center shrink-0 p-1">
-                      <BrandLogo id={prov.id} className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-xs truncate flex items-center gap-1.5">
-                        <span>{prov.name}</span>
-                      </div>
-                      <div className="text-[10px] text-muted-foreground truncate font-mono">
-                        {prov.tag}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 flex items-center">
-                    {isConnected ? (
-                      <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,199,89,0.7)]" title="Key Active" />
-                    ) : (
-                      <span className="text-[10px] text-muted-foreground font-mono">Setup</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 text-[11px] text-muted-foreground space-y-1">
-            <div className="flex items-center gap-1 text-primary font-medium">
-              <ShieldCheck className="h-3.5 w-3.5" /> 100% Free &amp; Private
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-emerald-500/30 bg-card shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-muted/30">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <KeyRound className="h-4.5 w-4.5" />
             </div>
-            <p className="leading-relaxed">
-              Keys are saved locally in your browser. Any 1 free key is enough to unlock full features!
-            </p>
+            <div>
+              <h2 className="text-base font-bold text-foreground">Universal AI Key</h2>
+              <p className="text-xs text-muted-foreground">Paste any AI API key — auto-detects provider &amp; models</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 w-8 rounded-full border border-border bg-background hover:bg-muted grid place-items-center text-muted-foreground hover:text-foreground transition"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* Right Content: Selected Provider Key Setup */}
-        <div className="w-full md:w-7/12 p-6 flex flex-col justify-between space-y-5 overflow-y-auto">
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <h3 className="font-display font-semibold text-base text-foreground">
-                  {selectedProvider.name} Key
-                </h3>
-                {keysState[selectedProvider.id] && (
-                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono">
-                    Connected ✓
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground font-mono">
-                {selectedProvider.tag}
-              </p>
+        <div className="p-5 space-y-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-foreground">API Key</label>
+              {detected && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  Detected: {detected.name}
+                </span>
+              )}
             </div>
-
-            <button
-              onClick={onClose}
-              className="h-7 w-7 rounded-full border border-border hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground transition"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          {/* Form */}
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <label className="font-medium text-foreground">API Key:</label>
-                <a
-                  href={selectedProvider.getKeyUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-primary hover:underline text-[11px] font-mono inline-flex items-center gap-1"
-                >
-                  Get Free Key <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
+            <div className="flex items-center gap-2">
               <input
                 type="password"
-                placeholder={
-                  selectedProvider.id === "gemini"
-                    ? "AIzaSy..."
-                    : selectedProvider.id === "groq"
-                    ? "gsk_..."
-                    : selectedProvider.id === "openrouter"
-                    ? "sk-or-v1-..."
-                    : "Paste API Key..."
-                }
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-surface text-sm text-foreground focus:outline-none focus:border-primary font-mono"
+                placeholder="Paste any API key (AIza..., gsk_..., sk-...)"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground focus:outline-none focus:border-emerald-400 font-mono"
               />
+              <button
+                type="button"
+                onClick={handleSync}
+                disabled={syncing || !inputVal.trim()}
+                title="Sync live available models"
+                className="h-10 w-10 shrink-0 rounded-xl border border-border bg-background hover:bg-muted grid place-items-center text-muted-foreground hover:text-emerald-400 transition disabled:opacity-40"
+              >
+                <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
+              </button>
             </div>
+          </div>
 
-            {/* Saved Key Status */}
-            {keysState[selectedProvider.id] && (
-              <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-2 border border-border text-xs">
-                <span className="text-muted-foreground">
-                  Active Key: <strong className="text-foreground font-mono">••••••••{keysState[selectedProvider.id].slice(-4)}</strong>
-                </span>
-                <button
-                  onClick={handleRemoveCurrent}
-                  className="text-destructive hover:underline inline-flex items-center gap-1 font-mono text-[11px]"
-                >
-                  <Trash2 className="h-3 w-3" /> Remove
-                </button>
-              </div>
-            )}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-muted-foreground">
+              Custom Base URL (Optional — for local/new AI)
+            </label>
+            <input
+              type="text"
+              value={customBaseUrl}
+              onChange={(e) => setCustomBaseUrl(e.target.value)}
+              placeholder="e.g., http://localhost:11434/v1"
+              className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs text-foreground focus:outline-none focus:border-emerald-400 font-mono"
+            />
+          </div>
 
-            {/* Models included under this key */}
-            <div className="p-3 rounded-xl border border-border bg-surface-2/30 space-y-1.5 text-xs">
+          {liveModels.length > 0 && (
+            <div className="p-3 rounded-xl border border-border bg-muted/20 space-y-2">
               <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider block">
-                Available models with this key:
+                Available Models:
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedProvider.models.map((m) => {
-                  const activeModel = localStorage.getItem("gemini_user_model") || selectedProvider.models[0]?.id;
-                  const isSelected = activeModel === m.id;
+              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+                {liveModels.map((m) => {
+                  const isSelected = selectedModel === m.id;
                   return (
                     <button
                       type="button"
                       key={m.id}
-                      onClick={() => {
-                        localStorage.setItem("gemini_user_model", m.id);
-                        setApiKey((k) => k); // trigger re-render
-                      }}
-                      className={`text-[11px] font-mono px-2.5 py-1 rounded-md border transition ${
+                      onClick={() => setSelectedModel(m.id)}
+                      className={`text-[11px] font-mono px-2.5 py-1 rounded-md border transition inline-flex items-center gap-1 ${
                         isSelected
                           ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300 font-semibold"
-                          : "bg-surface border-border/80 text-foreground/80 hover:border-emerald-400/40"
+                          : "bg-background border-border text-foreground/80 hover:border-emerald-400/40"
                       }`}
                     >
-                      {m.name} {isSelected ? "✓" : ""}
+                      {m.name} {isSelected && <Check className="h-3 w-3" />}
                     </button>
                   );
                 })}
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Action buttons */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <button
+              type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-border bg-surface text-muted-foreground hover:text-foreground text-xs font-medium transition"
+              className="px-4 py-2 rounded-xl border border-border text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               Close
             </button>
             <button
-              onClick={handleSaveCurrent}
+              type="button"
+              onClick={handleSave}
               disabled={!inputVal.trim()}
-              className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-medium text-xs hover:opacity-90 disabled:opacity-50 transition inline-flex items-center gap-1.5 shadow-glow"
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-40"
             >
-              {saveSuccess ? (
-                <>
-                  <Check className="h-3.5 w-3.5" /> Saved!
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-3.5 w-3.5" /> Save {selectedProvider.name} Key
-                </>
-              )}
+              <Sparkles className="h-3.5 w-3.5" /> Save Key &amp; Model
             </button>
           </div>
         </div>
@@ -268,4 +173,3 @@ export function AIKeysModal({ isOpen, onClose, onKeysUpdated }: AIKeysModalProps
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Mic, X, Sparkles, Send, Loader2, KeyRound } from "lucide-react";
+import { callUniversalAI } from "@/utils/universalAI";
 
 interface AIMockInterviewModalProps {
   isOpen: boolean;
@@ -47,20 +48,7 @@ export function AIMockInterviewModal({
   })();
 
   async function callGemini(prompt: string): Promise<string> {
-    const model = localStorage.getItem("gemini_user_model") || "gemini-3.8-flash";
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      }
-    );
-    if (!res.ok) throw new Error("Gemini API request failed. Check your API key.");
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = await callUniversalAI(prompt, apiKey);
     if (!text) throw new Error("Empty response from AI.");
     return text;
   }
