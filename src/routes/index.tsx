@@ -387,16 +387,38 @@ function HomePage() {
   const [studyVideoIds, setStudyVideoIds] = useState<string[]>([]);
   const [studyVideoIndex, setStudyVideoIndex] = useState(0);
   const [studyVideoLoading, setStudyVideoLoading] = useState(false);
+  const [studyVideoLang, setStudyVideoLang] = useState("Tamil");
+  const [worldLanguages, setWorldLanguages] = useState<string[]>(["Tamil", "English"]);
+
+  useEffect(() => {
+    fetch("https://restcountries.com/v3.1/all?fields=languages")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        const langSet = new Set<string>();
+        data.forEach((c: any) => {
+          if (c?.languages) {
+            Object.values(c.languages).forEach((l: any) => {
+              if (typeof l === "string" && l.trim()) langSet.add(l.trim());
+            });
+          }
+        });
+        langSet.delete("Tamil");
+        langSet.delete("English");
+        setWorldLanguages(["Tamil", "English", ...Array.from(langSet).sort()]);
+      })
+      .catch(() => {});
+  }, []);
 
   const studyVideoId = studyVideoIds[studyVideoIndex] || null;
 
-  async function openInAppStudyVideo(topicName: string) {
+  async function openInAppStudyVideo(topicName: string, lang = studyVideoLang) {
     setStudyVideoTopic(topicName);
     setStudyVideoIds([]);
     setStudyVideoIndex(0);
     setStudyVideoLoading(true);
     try {
-      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(topicName + " AI ML tutorial")}`);
+      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(`${topicName} AI ML tutorial in ${lang}`)}`);
       const isJson = res.headers.get("content-type")?.includes("application/json");
       if (res.ok && isJson) {
         const data = await res.json();
@@ -608,6 +630,21 @@ function HomePage() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
+                <select
+                  value={studyVideoLang}
+                  onChange={(e) => {
+                    const nextLang = e.target.value;
+                    setStudyVideoLang(nextLang);
+                    if (studyVideoTopic) openInAppStudyVideo(studyVideoTopic, nextLang);
+                  }}
+                  className="h-7 px-2 rounded-lg border border-border bg-background text-[11px] font-medium text-foreground focus:outline-none focus:border-rose-400"
+                >
+                  {worldLanguages.map((lang, i) => (
+                    <option key={lang} value={lang}>
+                      {i === 0 ? "1. Tamil" : i === 1 ? "2. English" : lang}
+                    </option>
+                  ))}
+                </select>
                 {studyVideoIds.length > 1 && (
                   <div className="flex items-center gap-1 mr-2">
                     <button
