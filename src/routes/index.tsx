@@ -29,6 +29,7 @@ import {
   Sun,
   Moon,
   Newspaper,
+  Mic,
   Lock,
   Settings,
   Award,
@@ -81,6 +82,7 @@ import { supabase, isSupabaseConfigured } from "@/utils/supabaseClient";
 import { syncUserProgressToCloud, loadUserProgressFromCloud, syncSuspiciousActivityToCloud } from "@/utils/progressSync";
 import { loadRoadmapFromDb } from "@/utils/roadmapDb";
 import { AINewsModal } from "@/components/AINewsModal";
+import { AIMockInterviewModal } from "@/components/AIMockInterviewModal";
 import { AI_PROVIDERS } from "@/data/aiProviders";
 import { AIRouterPipelines } from "@/components/AIRouterPipelines";
 import heroImg from "@/assets/hero-neural.jpg";
@@ -381,6 +383,7 @@ function HomePage() {
   });
   const [activeUpdateModal, setActiveUpdateModal] = useState<RoadmapUpdateItem | null>(null);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
+  const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
   const [quizGateTopicKey, setQuizGateTopicKey] = useState<string | null>(null);
   const [quizAnswer, setQuizAnswer] = useState("");
   const [studyVideoTopic, setStudyVideoTopic] = useState<string | null>(null);
@@ -393,6 +396,11 @@ function HomePage() {
   const [wikiLoading, setWikiLoading] = useState(false);
 
   async function openInAppWiki(topicName: string) {
+    if (!currentUser) {
+      setAuthReason("Sign in with Google to read Wikipedia articles.");
+      setIsAuthModalOpen(true);
+      return;
+    }
     setWikiTopic(topicName);
     setWikiData(null);
     setWikiLoading(true);
@@ -446,6 +454,11 @@ function HomePage() {
   const studyVideoId = studyVideoIds[studyVideoIndex] || null;
 
   async function openInAppStudyVideo(topicName: string, lang = studyVideoLang) {
+    if (!currentUser) {
+      setAuthReason("Sign in with Google to watch study videos.");
+      setIsAuthModalOpen(true);
+      return;
+    }
     setStudyVideoTopic(topicName);
     setStudyVideoIds([]);
     setStudyVideoIndex(0);
@@ -651,6 +664,12 @@ function HomePage() {
       <AINewsModal
         isOpen={isNewsModalOpen}
         onClose={() => setIsNewsModalOpen(false)}
+      />
+      <AIMockInterviewModal
+        isOpen={isMockInterviewOpen}
+        onClose={() => setIsMockInterviewOpen(false)}
+        onOpenKeySettings={() => setIsKeyModalOpen(true)}
+        levels={roadmapData}
       />
       {wikiTopic && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -938,9 +957,38 @@ function HomePage() {
         onToggleTheme={toggleTheme}
         onOpenKeyModal={() => setIsKeyModalOpen(true)}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
-        onOpenNotesModal={() => setIsNotesModalOpen(true)}
-        onOpenRolesModal={() => setIsRolesModalOpen(true)}
-        onOpenNewsModal={() => setIsNewsModalOpen(true)}
+        onOpenNotesModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to access AI Learning Notes.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsNotesModalOpen(true);
+        }}
+        onOpenRolesModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to explore AI Roles.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsRolesModalOpen(true);
+        }}
+        onOpenNewsModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to read Live AI News.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsNewsModalOpen(true);
+        }}
+        onOpenMockInterview={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to start AI Mock Interview.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsMockInterviewOpen(true);
+        }}
         onOpenAILabModal={() => {
           setActiveLabTopic(null);
           setIsAILabModalOpen(true);
@@ -950,7 +998,14 @@ function HomePage() {
           setIsAuthModalOpen(true);
         }}
         onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
-        onOpenScheduleModal={() => setIsScheduleModalOpen(true)}
+        onOpenScheduleModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to manage your Study Schedule.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsScheduleModalOpen(true);
+        }}
         onOpenLeaderboardModal={() => setIsLeaderboardModalOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -962,9 +1017,38 @@ function HomePage() {
         completedLevels={completedLevels}
         lastCheckedAt={lastCheckedAt}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
-        onOpenNotesModal={() => setIsNotesModalOpen(true)}
-        onOpenRolesModal={() => setIsRolesModalOpen(true)}
-        onOpenNewsModal={() => setIsNewsModalOpen(true)}
+        onOpenNotesModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to access AI Learning Notes.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsNotesModalOpen(true);
+        }}
+        onOpenRolesModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to explore AI Roles.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsRolesModalOpen(true);
+        }}
+        onOpenNewsModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to read Live AI News.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsNewsModalOpen(true);
+        }}
+        onOpenMockInterview={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to start AI Mock Interview.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsMockInterviewOpen(true);
+        }}
       />
       <BenefitsMarquee />
       <div className="mt-10">
@@ -1378,6 +1462,7 @@ function Header({
   onOpenNotesModal,
   onOpenRolesModal,
   onOpenNewsModal,
+  onOpenMockInterview,
   onOpenAILabModal,
   currentUser,
   onOpenAuthModal,
@@ -1397,6 +1482,7 @@ function Header({
   onOpenNotesModal: () => void;
   onOpenRolesModal: () => void;
   onOpenNewsModal: () => void;
+  onOpenMockInterview: () => void;
   onOpenAILabModal: () => void;
   onOpenAuthModal: () => void;
   onOpenSettingsModal: () => void;
@@ -1430,6 +1516,15 @@ function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* AI Mock Interview Button */}
+          <button
+            onClick={onOpenMockInterview}
+            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-purple-400 hover:border-purple-400/40 transition-all shadow-sm"
+            title="AI Mock Interviewer"
+          >
+            <Mic className="h-4 w-4" />
+          </button>
+
           {/* AI News Button */}
           <button
             onClick={onOpenNewsModal}
@@ -2142,6 +2237,7 @@ function Hero({
   onOpenNotesModal,
   onOpenRolesModal,
   onOpenNewsModal,
+  onOpenMockInterview,
 }: {
   done: number;
   pct: number;
@@ -2151,6 +2247,7 @@ function Hero({
   onOpenNotesModal: () => void;
   onOpenRolesModal: () => void;
   onOpenNewsModal: () => void;
+  onOpenMockInterview: () => void;
 }) {
   return (
     <section className="relative overflow-hidden">
