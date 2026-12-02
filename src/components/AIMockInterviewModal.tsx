@@ -6,6 +6,7 @@ interface AIMockInterviewModalProps {
   onClose: () => void;
   onOpenKeySettings: () => void;
   levels: { short: string }[];
+  initialTopic?: string | null;
 }
 
 export function AIMockInterviewModal({
@@ -13,8 +14,9 @@ export function AIMockInterviewModal({
   onClose,
   onOpenKeySettings,
   levels,
+  initialTopic,
 }: AIMockInterviewModalProps) {
-  const [selectedLevel, setSelectedLevel] = useState(levels[0]?.short || "Foundation");
+  const [selectedLevel, setSelectedLevel] = useState(initialTopic || levels[0]?.short || "Foundation");
   const [question, setQuestion] = useState<string | null>(null);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);

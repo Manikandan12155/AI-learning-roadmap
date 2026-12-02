@@ -384,6 +384,7 @@ function HomePage() {
   const [activeUpdateModal, setActiveUpdateModal] = useState<RoadmapUpdateItem | null>(null);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
   const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
+  const [mockInterviewTopic, setMockInterviewTopic] = useState<string | null>(null);
   const [quizGateTopicKey, setQuizGateTopicKey] = useState<string | null>(null);
   const [quizAnswer, setQuizAnswer] = useState("");
   const [studyVideoTopic, setStudyVideoTopic] = useState<string | null>(null);
@@ -667,9 +668,13 @@ function HomePage() {
       />
       <AIMockInterviewModal
         isOpen={isMockInterviewOpen}
-        onClose={() => setIsMockInterviewOpen(false)}
+        onClose={() => {
+          setIsMockInterviewOpen(false);
+          setMockInterviewTopic(null);
+        }}
         onOpenKeySettings={() => setIsKeyModalOpen(true)}
         levels={roadmapData}
+        initialTopic={mockInterviewTopic}
       />
       {wikiTopic && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -1145,6 +1150,15 @@ function HomePage() {
                   }}
                   onWatchVideo={(topicName) => openInAppStudyVideo(topicName)}
                   onOpenWiki={(topicName) => openInAppWiki(topicName)}
+                  onOpenMock={(topicName) => {
+                    if (!currentUser) {
+                      setAuthReason("Sign in with Google to start AI Mock Interview.");
+                      setIsAuthModalOpen(true);
+                      return;
+                    }
+                    setMockInterviewTopic(topicName);
+                    setIsMockInterviewOpen(true);
+                  }}
                   filter={filter}
                   query={query.trim().toLowerCase()}
                 />
@@ -2512,6 +2526,7 @@ function LevelCard({
   onOpenLab,
   onWatchVideo,
   onOpenWiki,
+  onOpenMock,
   filter,
   query,
   isLocked = false,
@@ -2859,6 +2874,19 @@ Please cover:
                           className="p-1 rounded-full hover:bg-blue-500/20 text-muted-foreground hover:text-blue-400 transition-all opacity-80 hover:opacity-100"
                         >
                           <Globe className="h-3 w-3" />
+                        </button>
+
+                        {/* 🎤 Topic AI Mock Interview */}
+                        <button
+                          type="button"
+                          title={`Mock Interview on "${tp.name}"`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenMock?.(tp.name);
+                          }}
+                          className="p-1 rounded-full hover:bg-purple-500/20 text-muted-foreground hover:text-purple-400 transition-all opacity-80 hover:opacity-100"
+                        >
+                          <Mic className="h-3 w-3" />
                         </button>
 
                         <span
