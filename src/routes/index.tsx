@@ -418,7 +418,11 @@ function HomePage() {
     setStudyVideoIndex(0);
     setStudyVideoLoading(true);
     try {
-      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(`${topicName} AI ML tutorial in ${lang}`)}`);
+      const queryText =
+        lang === "English"
+          ? `${topicName} tutorial`
+          : `${topicName} in ${lang}`;
+      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(queryText)}`);
       const isJson = res.headers.get("content-type")?.includes("application/json");
       if (res.ok && isJson) {
         const data = await res.json();
