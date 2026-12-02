@@ -29,13 +29,14 @@ export default async function handler(req: any, res: any) {
 
     const data = await ytRes.json();
     const jsonStr = JSON.stringify(data);
-    const match = jsonStr.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+    const matches = Array.from(jsonStr.matchAll(/"videoId":"([a-zA-Z0-9_-]{11})"/g)).map((m) => m[1]);
+    const uniqueIds = Array.from(new Set(matches)).slice(0, 5);
 
-    if (!match) {
+    if (uniqueIds.length === 0) {
       return res.status(404).json({ error: "No video found" });
     }
 
-    return res.status(200).json({ videoId: match[1] });
+    return res.status(200).json({ videoId: uniqueIds[0], videoIds: uniqueIds });
   } catch (err: any) {
     return res.status(500).json({ error: err?.message || "Internal error" });
   }

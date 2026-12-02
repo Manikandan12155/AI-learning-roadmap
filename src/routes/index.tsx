@@ -384,19 +384,27 @@ function HomePage() {
   const [quizGateTopicKey, setQuizGateTopicKey] = useState<string | null>(null);
   const [quizAnswer, setQuizAnswer] = useState("");
   const [studyVideoTopic, setStudyVideoTopic] = useState<string | null>(null);
-  const [studyVideoId, setStudyVideoId] = useState<string | null>(null);
+  const [studyVideoIds, setStudyVideoIds] = useState<string[]>([]);
+  const [studyVideoIndex, setStudyVideoIndex] = useState(0);
   const [studyVideoLoading, setStudyVideoLoading] = useState(false);
+
+  const studyVideoId = studyVideoIds[studyVideoIndex] || null;
 
   async function openInAppStudyVideo(topicName: string) {
     setStudyVideoTopic(topicName);
-    setStudyVideoId(null);
+    setStudyVideoIds([]);
+    setStudyVideoIndex(0);
     setStudyVideoLoading(true);
     try {
       const res = await fetch(`/api/yt-search?q=${encodeURIComponent(topicName + " AI ML tutorial")}`);
       const isJson = res.headers.get("content-type")?.includes("application/json");
       if (res.ok && isJson) {
         const data = await res.json();
-        if (data?.videoId) setStudyVideoId(data.videoId);
+        if (Array.isArray(data?.videoIds) && data.videoIds.length > 0) {
+          setStudyVideoIds(data.videoIds);
+        } else if (data?.videoId) {
+          setStudyVideoIds([data.videoId]);
+        }
       }
     } catch {
       // Fallback button in modal handles local dev without /api
@@ -599,13 +607,38 @@ function HomePage() {
                   Study Video: {studyVideoTopic}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setStudyVideoTopic(null)}
-                className="text-muted-foreground hover:text-foreground text-sm font-bold px-2"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2">
+                {studyVideoIds.length > 1 && (
+                  <div className="flex items-center gap-1 mr-2">
+                    <button
+                      type="button"
+                      onClick={() => setStudyVideoIndex((i) => Math.max(0, i - 1))}
+                      disabled={studyVideoIndex === 0}
+                      className="px-2 py-1 rounded-lg border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <span className="text-[11px] text-muted-foreground px-1">
+                      {studyVideoIndex + 1}/{studyVideoIds.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStudyVideoIndex((i) => Math.min(studyVideoIds.length - 1, i + 1))}
+                      disabled={studyVideoIndex === studyVideoIds.length - 1}
+                      className="px-2 py-1 rounded-lg border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setStudyVideoTopic(null)}
+                  className="text-muted-foreground hover:text-foreground text-sm font-bold px-2"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div className="aspect-video w-full bg-black flex items-center justify-center">
               {studyVideoLoading ? (
