@@ -388,6 +388,39 @@ function HomePage() {
   const [studyVideoIndex, setStudyVideoIndex] = useState(0);
   const [studyVideoLoading, setStudyVideoLoading] = useState(false);
   const [studyVideoLang, setStudyVideoLang] = useState("Tamil");
+  const [wikiTopic, setWikiTopic] = useState<string | null>(null);
+  const [wikiData, setWikiData] = useState<{ title: string; extract: string; thumbnail?: string } | null>(null);
+  const [wikiLoading, setWikiLoading] = useState(false);
+
+  async function openInAppWiki(topicName: string) {
+    setWikiTopic(topicName);
+    setWikiData(null);
+    setWikiLoading(true);
+    try {
+      const searchRes = await fetch(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topicName)}&format=json&origin=*`
+      );
+      const searchJson = await searchRes.json();
+      const firstTitle = searchJson?.query?.search?.[0]?.title || topicName;
+      const fullRes = await fetch(
+        `https://en.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages&explaintext=true&piprop=thumbnail&pithumbsize=800&titles=${encodeURIComponent(firstTitle)}&format=json&origin=*`
+      );
+      if (fullRes.ok) {
+        const fullJson = await fullRes.json();
+        const pages = fullJson?.query?.pages || {};
+        const page: any = Object.values(pages)[0];
+        setWikiData({
+          title: page?.title || firstTitle,
+          extract: page?.extract || "No article content available.",
+          thumbnail: page?.thumbnail?.source,
+        });
+      }
+    } catch {
+      setWikiData({ title: topicName, extract: "Could not load Wikipedia summary right now." });
+    } finally {
+      setWikiLoading(false);
+    }
+  }
   const [worldLanguages, setWorldLanguages] = useState<string[]>(["Tamil", "English"]);
 
   useEffect(() => {
@@ -418,11 +451,7 @@ function HomePage() {
     setStudyVideoIndex(0);
     setStudyVideoLoading(true);
     try {
-      const queryText =
-        lang === "English"
-          ? `${topicName} tutorial`
-          : `${topicName} in ${lang}`;
-      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(queryText)}`);
+      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(`${topicName} AI ML tutorial in ${lang}`)}`);
       const isJson = res.headers.get("content-type")?.includes("application/json");
       if (res.ok && isJson) {
         const data = await res.json();
@@ -623,6 +652,45 @@ function HomePage() {
         isOpen={isNewsModalOpen}
         onClose={() => setIsNewsModalOpen(false)}
       />
+      {wikiTopic && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-3xl rounded-2xl border border-blue-500/30 bg-card shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Globe className="h-4 w-4 text-blue-400" />
+                <span className="text-sm font-bold text-foreground truncate">
+                  {wikiData?.title || wikiTopic}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWikiTopic(null)}
+                className="text-muted-foreground hover:text-foreground text-sm font-bold px-2"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+              {wikiLoading ? (
+                <p className="text-xs text-muted-foreground text-center py-8">Loading Wikipedia article...</p>
+              ) : (
+                <>
+                  {wikiData?.thumbnail && (
+                    <img
+                      src={wikiData.thumbnail}
+                      alt={wikiData.title}
+                      className="w-full max-h-48 object-cover rounded-xl border border-border"
+                    />
+                  )}
+                  <p className="text-xs sm:text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
+                    {wikiData?.extract}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {studyVideoTopic && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-3xl rounded-2xl border border-rose-500/30 bg-card shadow-2xl overflow-hidden">
@@ -992,6 +1060,7 @@ function HomePage() {
                     setIsAILabModalOpen(true);
                   }}
                   onWatchVideo={(topicName) => openInAppStudyVideo(topicName)}
+                  onOpenWiki={(topicName) => openInAppWiki(topicName)}
                   filter={filter}
                   query={query.trim().toLowerCase()}
                 />
@@ -2345,6 +2414,7 @@ function LevelCard({
   onAskAi,
   onOpenLab,
   onWatchVideo,
+  onOpenWiki,
   filter,
   query,
   isLocked = false,
@@ -2681,17 +2751,18 @@ Please cover:
                           <Youtube className="h-3 w-3" />
                         </button>
 
-                        {/* 🌐 Wikipedia Theory Reference */}
-                        <a
-                          href={`https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(tp.name.replace(/\s+/g, "_"))}`}
-                          target="_blank"
-                          rel="noreferrer"
+                        {/* 🌐 In-App Wikipedia Reader */}
+                        <button
+                          type="button"
                           title={`Read Wikipedia article on "${tp.name}"`}
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenWiki?.(tp.name);
+                          }}
                           className="p-1 rounded-full hover:bg-blue-500/20 text-muted-foreground hover:text-blue-400 transition-all opacity-80 hover:opacity-100"
                         >
                           <Globe className="h-3 w-3" />
-                        </a>
+                        </button>
 
                         <span
                           role="button"
