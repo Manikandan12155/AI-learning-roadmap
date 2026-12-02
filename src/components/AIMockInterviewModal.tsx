@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Mic, X, Sparkles, Send, Loader2, KeyRound } from "lucide-react";
 
 interface AIMockInterviewModalProps {
@@ -18,6 +18,19 @@ export function AIMockInterviewModal({
 }: AIMockInterviewModalProps) {
   const [selectedLevel, setSelectedLevel] = useState(initialTopic || levels[0]?.short || "Foundation");
   const [question, setQuestion] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      const target = initialTopic || levels[0]?.short || "Foundation";
+      setSelectedLevel(target);
+      setQuestion(null);
+      setFeedback(null);
+      setAnswer("");
+      if (apiKey) {
+        handleStartQuestion(target);
+      }
+    }
+  }, [isOpen, initialTopic]);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,7 +48,7 @@ export function AIMockInterviewModal({
 
   async function callGemini(prompt: string): Promise<string> {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -51,15 +64,16 @@ export function AIMockInterviewModal({
     return text;
   }
 
-  async function handleStartQuestion() {
+  async function handleStartQuestion(topicOverride?: string) {
     if (!apiKey) return;
+    const topic = topicOverride || selectedLevel;
     setLoading(true);
     setError(null);
     setFeedback(null);
     setAnswer("");
     try {
       const q = await callGemini(
-        `You are a senior AI/ML technical interviewer. Ask ONE concise, practical interview question for the topic area: "${selectedLevel}". Only output the question.`
+        `You are a senior AI/ML technical interviewer. Ask ONE fresh, concise, practical interview question for: "${topic}". Only output the question.`
       );
       setQuestion(q.trim());
     } catch (err: any) {
@@ -132,6 +146,9 @@ export function AIMockInterviewModal({
                   onChange={(e) => setSelectedLevel(e.target.value)}
                   className="flex-1 h-9 px-3 rounded-xl border border-border bg-background text-xs text-foreground focus:outline-none focus:border-purple-400"
                 >
+                  {initialTopic && (
+                    <option value={initialTopic}>{initialTopic}</option>
+                  )}
                   {levels.map((lvl) => (
                     <option key={lvl.short} value={lvl.short}>
                       {lvl.short}
@@ -139,7 +156,7 @@ export function AIMockInterviewModal({
                   ))}
                 </select>
                 <button
-                  onClick={handleStartQuestion}
+                  onClick={() => handleStartQuestion()}
                   disabled={loading}
                   className="h-9 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
                 >

@@ -1530,15 +1530,6 @@ function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* AI Mock Interview Button */}
-          <button
-            onClick={onOpenMockInterview}
-            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-purple-400 hover:border-purple-400/40 transition-all shadow-sm"
-            title="AI Mock Interviewer"
-          >
-            <Mic className="h-4 w-4" />
-          </button>
-
           {/* AI News Button */}
           <button
             onClick={onOpenNewsModal}
