@@ -65,3 +65,39 @@ export async function loadUserProgressFromCloud(
   }
 }
 
+export interface SuspiciousLogEntry {
+  timestamp: string;
+  reason: string;
+  topicKey: string;
+}
+
+/**
+ * Syncs suspicious activity logs to Supabase profiles table for admin visibility
+ */
+export async function syncSuspiciousActivityToCloud(
+  userId: string,
+  logs: SuspiciousLogEntry[]
+) {
+  if (!isSupabaseConfigured || !userId || logs.length === 0) return;
+
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id: userId,
+          suspicious_logs: logs,
+          suspicious_count: logs.length,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      );
+
+    if (error) {
+      console.warn("Suspicious activity sync note:", error.message);
+    }
+  } catch (err) {
+    console.warn("Suspicious activity sync error:", err);
+  }
+}
+

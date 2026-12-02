@@ -28,6 +28,7 @@ import {
   KeyRound,
   Sun,
   Moon,
+  Newspaper,
   Lock,
   Settings,
   Award,
@@ -77,7 +78,8 @@ import {
   Icon3DAILab,
 } from "@/components/Icons3D";
 import { supabase, isSupabaseConfigured } from "@/utils/supabaseClient";
-import { syncUserProgressToCloud, loadUserProgressFromCloud } from "@/utils/progressSync";
+import { syncUserProgressToCloud, loadUserProgressFromCloud, syncSuspiciousActivityToCloud } from "@/utils/progressSync";
+import { AINewsModal } from "@/components/AINewsModal";
 import { AI_PROVIDERS } from "@/data/aiProviders";
 import { AIRouterPipelines } from "@/components/AIRouterPipelines";
 import heroImg from "@/assets/hero-neural.jpg";
@@ -346,27 +348,247 @@ function HomePage() {
     [state],
   );
 
+  const [cooldownMessage, setCooldownMessage] = useState<string | null>(null);
+  const [suspiciousAlert, setSuspiciousAlert] = useState<string | null>(null);
+
+  type RoadmapUpdateItem = {
+    id: string;
+    levelIndex: number;
+    sectionName: string;
+    suggestedTopic: string;
+    reason: string;
+    sourceUrl?: string;
+  };
+  const [roadmapUpdates, setRoadmapUpdates] = useState<RoadmapUpdateItem[]>([]);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+  const [appliedUpdateIds, setAppliedUpdateIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("ai_roadmap_applied_updates") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [activeUpdateModal, setActiveUpdateModal] = useState<RoadmapUpdateItem | null>(null);
+  const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
+  const isCreator = currentUser?.email?.toLowerCase() === "manianuram2312@gmail.com";
+
+  useEffect(() => {
+    fetch("/roadmap_updates.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.updates)) {
+          setRoadmapUpdates(data.updates);
+        }
+        if (data && data.lastCheckedAt) {
+          setLastCheckedAt(data.lastCheckedAt);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  function handleApplyRoadmapUpdate(item: RoadmapUpdateItem) {
+    const nextApplied = Array.from(new Set([...appliedUpdateIds, item.id]));
+    setAppliedUpdateIds(nextApplied);
+    localStorage.setItem("ai_roadmap_applied_updates", JSON.stringify(nextApplied));
+    setActiveUpdateModal(null);
+  }
+  const lastTickRef = useRef<number>(
+    parseInt(localStorage.getItem("ai_roadmap_last_tick_at") || "0", 10) || 0
+  );
+  const activeStudyMsRef = useRef<number>(0);
+  const lastVisibleAtRef = useRef<number>(
+    document.visibilityState === "visible" ? Date.now() : 0
+  );
+
+  // Track active tab study time (pauses when tab is hidden)
+  useEffect(() => {
+    const handleVisibility = () => {
+      const now = Date.now();
+      if (document.visibilityState === "hidden") {
+        if (lastVisibleAtRef.current > 0) {
+          activeStudyMsRef.current += now - lastVisibleAtRef.current;
+          lastVisibleAtRef.current = 0;
+        }
+      } else {
+        lastVisibleAtRef.current = now;
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  function getActiveStudyMsSinceLastTick(): number {
+    const now = Date.now();
+    const currentSessionMs =
+      lastVisibleAtRef.current > 0 ? now - lastVisibleAtRef.current : 0;
+    return activeStudyMsRef.current + currentSessionMs;
+  }
+
   function toggleTopic(k: string) {
-    setState((prev) => ({ ...prev, [k]: !prev[k] }));
+    const isCurrentlyDone = !!state[k];
+    if (isCurrentlyDone) {
+      // Allow unchecking anytime without cooldown
+      setState((prev) => ({ ...prev, [k]: false }));
+      return;
+    }
+
+    const COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
+    const now = Date.now();
+    const storedLastTick = parseInt(localStorage.getItem("ai_roadmap_last_tick_at") || "0", 10) || 0;
+    const lastTick = Math.max(lastTickRef.current, storedLastTick);
+    const activeMs = getActiveStudyMsSinceLastTick();
+
+    if (lastTick && (now - lastTick < COOLDOWN_MS || activeMs < COOLDOWN_MS)) {
+      const remainingWall = Math.max(0, COOLDOWN_MS - (now - lastTick));
+      const remainingActive = Math.max(0, COOLDOWN_MS - activeMs);
+      const remainingMs = Math.max(remainingWall, remainingActive);
+      const mins = Math.floor(remainingMs / 60000);
+      const secs = Math.ceil((remainingMs % 60000) / 1000);
+
+      // Track continuous rapid tick attempts
+      const attemptsStr = localStorage.getItem("ai_roadmap_rapid_attempts");
+      const attempts = attemptsStr ? parseInt(attemptsStr, 10) + 1 : 1;
+      localStorage.setItem("ai_roadmap_rapid_attempts", String(attempts));
+
+      if (attempts >= 3) {
+        const logEntry = {
+          timestamp: new Date(now).toISOString(),
+          reason: "3+ continuous rapid topic ticks attempted within 10-minute active study cooldown",
+          topicKey: k,
+        };
+        const existingLogs = JSON.parse(localStorage.getItem("ai_roadmap_suspicious_logs") || "[]");
+        existingLogs.push(logEntry);
+        localStorage.setItem("ai_roadmap_suspicious_logs", JSON.stringify(existingLogs));
+        if (currentUser?.id) {
+          syncSuspiciousActivityToCloud(currentUser.id, existingLogs);
+        }
+        setSuspiciousAlert(
+          "Suspicious Activity Detected: Continuous rapid ticking without studying! Please spend at least 10 minutes of active study per topic."
+        );
+      }
+
+      setCooldownMessage(
+        `Please wait ${mins}m ${secs}s of active study before marking the next topic.`
+      );
+      setTimeout(() => setCooldownMessage(null), 5000);
+      return;
+    }
+
+    // Valid tick after 10 min active study gap
+    lastTickRef.current = now;
+    activeStudyMsRef.current = 0;
+    lastVisibleAtRef.current = document.visibilityState === "visible" ? now : 0;
+    localStorage.setItem("ai_roadmap_last_tick_at", String(now));
+    localStorage.setItem("ai_roadmap_rapid_attempts", "0");
+    setCooldownMessage(null);
+    setSuspiciousAlert(null);
+    setState((prev) => ({ ...prev, [k]: true }));
   }
   function reset() {
     if (confirm("Reset all progress? Idhu undo aagadhu.")) setState({});
   }
-  function markLevelDone(lIdx: number) {
-    setState((prev) => {
-      const next = { ...prev };
-      ROADMAP[lIdx].sections.forEach((s) =>
-        s.topics.forEach((tp) => {
-          next[keyFor(lIdx, s.name, tp.name)] = true;
-        }),
-      );
-      return next;
-    });
-  }
 
   return (
     <div className="min-h-screen">
+      <AINewsModal
+        isOpen={isNewsModalOpen}
+        onClose={() => setIsNewsModalOpen(false)}
+      />
       <ContentProtection currentUser={currentUser} />
+      {(cooldownMessage || suspiciousAlert) && (
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm">
+          {suspiciousAlert && (
+            <div className="rounded-xl border border-red-500/40 bg-red-950/90 px-4 py-3 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md flex items-start justify-between gap-3">
+              <span>{suspiciousAlert}</span>
+              <button
+                onClick={() => setSuspiciousAlert(null)}
+                className="text-red-300 hover:text-white shrink-0 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          {cooldownMessage && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-950/90 px-4 py-3 text-xs font-medium text-amber-200 shadow-xl backdrop-blur-md">
+              {cooldownMessage}
+            </div>
+          )}
+        </div>
+      )}
+      {isCreator && roadmapUpdates.filter((u) => !appliedUpdateIds.includes(u.id)).length > 0 && (
+        <div className="mx-auto max-w-5xl px-4 pt-3">
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-cyan-200 font-medium">
+              {roadmapUpdates.filter((u) => !appliedUpdateIds.includes(u.id)).length} section update(s) needed based on latest AI trends.
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {roadmapUpdates
+                .filter((u) => !appliedUpdateIds.includes(u.id))
+                .map((u) => (
+                  <button
+                    key={u.id}
+                    onClick={() => setActiveUpdateModal(u)}
+                    className="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/30 transition font-medium"
+                  >
+                    Update Needed: {u.sectionName}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {isCreator && activeUpdateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
+                  Section Update Verification
+                </p>
+                <h3 className="text-base font-bold text-foreground mt-0.5">
+                  {activeUpdateModal.sectionName}
+                </h3>
+              </div>
+              <button
+                onClick={() => setActiveUpdateModal(null)}
+                className="text-muted-foreground hover:text-foreground text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-1.5 text-xs">
+              <p className="font-semibold text-foreground">
+                Suggested Topic: {activeUpdateModal.suggestedTopic}
+              </p>
+              <p className="text-muted-foreground">{activeUpdateModal.reason}</p>
+              {activeUpdateModal.sourceUrl && (
+                <a
+                  href={activeUpdateModal.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block text-cyan-400 hover:underline pt-1"
+                >
+                  Verify Source ↗
+                </a>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setActiveUpdateModal(null)}
+                className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                Later
+              </button>
+              <button
+                onClick={() => handleApplyRoadmapUpdate(activeUpdateModal)}
+                className="px-3.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-semibold hover:bg-cyan-400 transition"
+              >
+                Verify &amp; Apply Update
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <Header
         pct={pct}
         hasApiKey={hasApiKey}
@@ -378,6 +600,7 @@ function HomePage() {
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
         onOpenNotesModal={() => setIsNotesModalOpen(true)}
         onOpenRolesModal={() => setIsRolesModalOpen(true)}
+        onOpenNewsModal={() => setIsNewsModalOpen(true)}
         onOpenAILabModal={() => {
           setActiveLabTopic(null);
           setIsAILabModalOpen(true);
@@ -397,9 +620,11 @@ function HomePage() {
         done={done}
         pct={pct}
         completedLevels={completedLevels}
+        lastCheckedAt={lastCheckedAt}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
         onOpenNotesModal={() => setIsNotesModalOpen(true)}
         onOpenRolesModal={() => setIsRolesModalOpen(true)}
+        onOpenNewsModal={() => setIsNewsModalOpen(true)}
       />
       <BenefitsMarquee />
       <div className="mt-10">
@@ -476,14 +701,6 @@ function HomePage() {
                       return;
                     }
                     toggleTopic(k);
-                  }}
-                  onMarkAll={() => {
-                    if (isLocked) {
-                      setAuthReason("Sign in with Google to track roadmap completion.");
-                      setIsAuthModalOpen(true);
-                      return;
-                    }
-                    markLevelDone(lIdx);
                   }}
                   onAskAi={(topicName, sectionName) => {
                     if (!currentUser) {
@@ -818,6 +1035,7 @@ function Header({
   onOpenAboutModal,
   onOpenNotesModal,
   onOpenRolesModal,
+  onOpenNewsModal,
   onOpenAILabModal,
   currentUser,
   onOpenAuthModal,
@@ -836,6 +1054,7 @@ function Header({
   onOpenAboutModal: () => void;
   onOpenNotesModal: () => void;
   onOpenRolesModal: () => void;
+  onOpenNewsModal: () => void;
   onOpenAILabModal: () => void;
   onOpenAuthModal: () => void;
   onOpenSettingsModal: () => void;
@@ -869,6 +1088,15 @@ function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* AI News Button */}
+          <button
+            onClick={onOpenNewsModal}
+            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all shadow-sm"
+            title="Live AI News"
+          >
+            <Newspaper className="h-4 w-4" />
+          </button>
+
           {/* AI Roles Explorer Button */}
           <button
             onClick={onOpenRolesModal}
@@ -1557,16 +1785,20 @@ function Hero({
   done,
   pct,
   completedLevels,
+  lastCheckedAt,
   onOpenAboutModal,
   onOpenNotesModal,
   onOpenRolesModal,
+  onOpenNewsModal,
 }: {
   done: number;
   pct: number;
   completedLevels: number;
+  lastCheckedAt: string | null;
   onOpenAboutModal: () => void;
   onOpenNotesModal: () => void;
   onOpenRolesModal: () => void;
+  onOpenNewsModal: () => void;
 }) {
   return (
     <section className="relative overflow-hidden">
@@ -1643,6 +1875,21 @@ function Hero({
             <p className="text-[10px] font-mono uppercase tracking-widest text-emerald-300/80 text-center">
               Don&apos;t waste your time · Build daily consistency
             </p>
+            {lastCheckedAt && (
+              <div className="mt-2.5 flex justify-center">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-950/30 px-3 py-1 text-[11px] font-medium text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>
+                    Curriculum Verified Up-to-Date • Last checked:{" "}
+                    {new Date(lastCheckedAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1811,7 +2058,6 @@ function LevelCard({
   open,
   setOpen,
   onToggle,
-  onMarkAll,
   onAskAi,
   onOpenLab,
   filter,
@@ -1826,7 +2072,6 @@ function LevelCard({
   open: boolean;
   setOpen: (b: boolean) => void;
   onToggle: (k: string) => void;
-  onMarkAll: () => void;
   onAskAi: (topicName: string, sectionName: string) => void;
   onOpenLab?: (topicName: string) => void;
   filter: Filter;
@@ -2196,15 +2441,6 @@ Please cover:
               </div>
             );
           })}
-
-          <div className="pt-2 flex justify-end">
-            <button
-              onClick={onMarkAll}
-              className="text-xs font-medium px-3 py-1.5 rounded-full border border-border text-muted-foreground hover:text-primary hover:border-primary/50 transition inline-flex items-center gap-1.5"
-            >
-              <Check className="h-3.5 w-3.5" /> Mark level complete
-            </button>
-          </div>
         </div>
       )}
     </li>
