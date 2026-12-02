@@ -595,12 +595,12 @@ const CAPSULE_PX = 1600
  * @framerIntrinsicHeight 1080
  */
 export default function MarbleSprite({
-    face = DEFAULTS.face,
+    face = DEFAULTS.face as "eyes" | "none",
     background = DEFAULTS.background,
     scale = DEFAULTS.scale,
     spriteColor = DEFAULTS.spriteColor,
     frost = DEFAULTS.frost,
-    follow = DEFAULTS.follow,
+    follow = DEFAULTS.follow as "frame" | "page" | "off",
     reach = DEFAULTS.reach,
     lean = DEFAULTS.lean,
     blink = DEFAULTS.blink,

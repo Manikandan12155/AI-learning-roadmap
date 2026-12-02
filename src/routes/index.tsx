@@ -370,11 +370,40 @@ function HomePage() {
   });
   const [activeUpdateModal, setActiveUpdateModal] = useState<RoadmapUpdateItem | null>(null);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
+  const [bookmarkedTopics, setBookmarkedTopics] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("ai_roadmap_bookmarks") || "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  function toggleBookmark(k: string) {
+    setBookmarkedTopics((prev) => {
+      const next = { ...prev, [k]: !prev[k] };
+      localStorage.setItem("ai_roadmap_bookmarks", JSON.stringify(next));
+      return next;
+    });
+  }
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document.getElementById("roadmap-search-input")?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const isCreator = currentUser?.email?.toLowerCase() === "manianuram2312@gmail.com";
 
   useEffect(() => {
     fetch("/roadmap_updates.json")
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        const isJson = res.headers.get("content-type")?.includes("application/json");
+        return res.ok && isJson ? res.json() : null;
+      })
       .then((data) => {
         if (data && Array.isArray(data.updates)) {
           setRoadmapUpdates(data.updates);
@@ -636,6 +665,7 @@ function HomePage() {
         <BattlePassJourney
           completedTopicsCount={done}
           totalTopicsCount={TOTAL_TOPICS}
+          onOpenCertificateModal={() => {}}
           />
 
         <Controls
@@ -1427,7 +1457,14 @@ function CobaltGlassFallback() {
 function DiagonalCurtainReveal() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isOpening, setIsOpening] = useState(false);
-  const [isGone, setIsGone] = useState(false);
+  const [isGone, setIsGone] = useState(() => {
+    try {
+      const last = parseInt(localStorage.getItem("scg_curtain_last_entered_at") || "0", 10);
+      return last > 0 && Date.now() - last < 30 * 60 * 1000;
+    } catch {
+      return false;
+    }
+  });
   const isDetonating = countdown !== null;
   const [now, setNow] = useState(() => new Date());
   const [hasWebGL] = useState(() => {
@@ -1449,6 +1486,9 @@ function DiagonalCurtainReveal() {
 
   const handleOpen = () => {
     if (isDetonating || isOpening) return;
+    try {
+      localStorage.setItem("scg_curtain_last_entered_at", String(Date.now()));
+    } catch {}
     setCountdown(3);
     setTimeout(() => setCountdown(2), 1000);
     setTimeout(() => setCountdown(1), 2000);
@@ -2019,9 +2059,10 @@ function Controls({
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input
+            id="roadmap-search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search topics..."
+            placeholder="Search topics... (Ctrl+K)"
             className="w-full h-9 pl-9 pr-3 rounded-full bg-surface border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
           />
         </div>

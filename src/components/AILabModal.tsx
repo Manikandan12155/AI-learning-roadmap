@@ -417,7 +417,7 @@ export function AILabModal({ isOpen, onClose, initialTopicName }: AILabModalProp
 
             {/* Direct Open in real Google Colab */}
             <a
-              href={selectedExperiment.colabUrl}
+              href={(selectedExperiment as any).colabUrl || "https://colab.research.google.com/"}
               target="_blank"
               rel="noreferrer"
               className="h-8 px-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1.5 transition shadow-sm"
