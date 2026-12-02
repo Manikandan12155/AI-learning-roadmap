@@ -47,8 +47,9 @@ export function AIMockInterviewModal({
   })();
 
   async function callGemini(prompt: string): Promise<string> {
+    const model = localStorage.getItem("gemini_user_model") || "gemini-3.8-flash";
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

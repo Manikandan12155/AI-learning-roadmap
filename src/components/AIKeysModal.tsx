@@ -214,14 +214,27 @@ export function AIKeysModal({ isOpen, onClose, onKeysUpdated }: AIKeysModalProps
                 Available models with this key:
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {selectedProvider.models.map((m) => (
-                  <span
-                    key={m.id}
-                    className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-surface border border-border/80 text-foreground/90"
-                  >
-                    {m.name}
-                  </span>
-                ))}
+                {selectedProvider.models.map((m) => {
+                  const activeModel = localStorage.getItem("gemini_user_model") || selectedProvider.models[0]?.id;
+                  const isSelected = activeModel === m.id;
+                  return (
+                    <button
+                      type="button"
+                      key={m.id}
+                      onClick={() => {
+                        localStorage.setItem("gemini_user_model", m.id);
+                        setApiKey((k) => k); // trigger re-render
+                      }}
+                      className={`text-[11px] font-mono px-2.5 py-1 rounded-md border transition ${
+                        isSelected
+                          ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300 font-semibold"
+                          : "bg-surface border-border/80 text-foreground/80 hover:border-emerald-400/40"
+                      }`}
+                    >
+                      {m.name} {isSelected ? "✓" : ""}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

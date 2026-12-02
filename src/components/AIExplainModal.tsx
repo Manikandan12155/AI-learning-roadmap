@@ -98,7 +98,7 @@ What breaks in production? Common mistakes or scaling bottlenecks.
 
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${activeKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${localStorage.getItem("gemini_user_model") || "gemini-3.8-flash"}:generateContent?key=${activeKey}`,
         {
           method: "POST",
           headers: {
@@ -248,7 +248,7 @@ What breaks in production? Common mistakes or scaling bottlenecks.
                     setError(null);
                     try {
                       const res = await fetch(
-                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${savedKey}`,
+                        `https://generativelanguage.googleapis.com/v1beta/models/${localStorage.getItem("gemini_user_model") || "gemini-3.8-flash"}:generateContent?key=${savedKey}`,
                         {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
