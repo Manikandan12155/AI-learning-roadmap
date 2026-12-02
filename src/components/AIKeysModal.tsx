@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { KeyRound, Sparkles, X, ExternalLink, Check, Trash2, ShieldCheck, Zap } from "lucide-react";
+import { KeyRound, Sparkles, X, ExternalLink, Check, Trash2, ShieldCheck, Zap, RefreshCw } from "lucide-react";
 import { AI_PROVIDERS, type AIProviderConfig } from "@/data/aiProviders";
 import { BrandLogo } from "./BrandLogo";
 
@@ -13,6 +13,8 @@ export function AIKeysModal({ isOpen, onClose, onKeysUpdated }: AIKeysModalProps
   const [selectedProviderId, setSelectedProviderId] = useState<string>("gemini");
   const [keysState, setKeysState] = useState<Record<string, string>>({});
   const [inputVal, setInputVal] = useState("");
+  const [liveModels, setLiveModels] = useState<{ id: string; name: string }[]>([]);
+  const [syncingModels, setSyncingModels] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const selectedProvider: AIProviderConfig =
@@ -176,21 +178,51 @@ export function AIKeysModal({ isOpen, onClose, onKeysUpdated }: AIKeysModalProps
                   Get Free Key <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
-              <input
-                type="password"
-                placeholder={
-                  selectedProvider.id === "gemini"
-                    ? "AIzaSy..."
-                    : selectedProvider.id === "groq"
-                    ? "gsk_..."
-                    : selectedProvider.id === "openrouter"
-                    ? "sk-or-v1-..."
-                    : "Paste API Key..."
-                }
-                value={inputVal}
-                onChange={(e) => setInputVal(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-surface text-sm text-foreground focus:outline-none focus:border-primary font-mono"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="password"
+                  placeholder={
+                    selectedProvider.id === "gemini"
+                      ? "AIzaSy..."
+                      : selectedProvider.id === "groq"
+                      ? "gsk_..."
+                      : selectedProvider.id === "openrouter"
+                      ? "sk-or-v1-..."
+                      : "Paste API Key..."
+                  }
+                  value={inputVal}
+                  onChange={(e) => setInputVal(e.target.value)}
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-border bg-surface text-sm text-foreground focus:outline-none focus:border-primary font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const key = inputVal.trim();
+                    if (!key || selectedProvider.id !== "gemini") return;
+                    setSyncingModels(true);
+                    try {
+                      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
+                      if (res.ok) {
+                        const data = await res.json();
+                        const models = (data?.models || [])
+                          .filter((m: any) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+                          .map((m: any) => ({
+                            id: String(m.name).replace(/^models\//, ""),
+                            name: m.displayName || String(m.name).replace(/^models\//, ""),
+                          }))
+                          .slice(0, 8);
+                        if (models.length > 0) setLiveModels(models);
+                      }
+                    } catch {} finally {
+                      setSyncingModels(false);
+                    }
+                  }}
+                  title="Sync live available models"
+                  className="h-10 w-10 shrink-0 rounded-xl border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-primary transition"
+                >
+                  <RefreshCw className={`h-4 w-4 ${syncingModels ? "animate-spin text-primary" : ""}`} />
+                </button>
+              </div>
             </div>
 
             {/* Saved Key Status */}
@@ -214,7 +246,7 @@ export function AIKeysModal({ isOpen, onClose, onKeysUpdated }: AIKeysModalProps
                 Available models with this key:
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {selectedProvider.models.map((m) => {
+                {(liveModels.length > 0 && selectedProvider.id === "gemini" ? liveModels : selectedProvider.models).map((m) => {
                   const activeModel = localStorage.getItem("gemini_user_model") || selectedProvider.models[0]?.id;
                   const isSelected = activeModel === m.id;
                   return (
