@@ -14,7 +14,7 @@ import avatarTier4 from "@/assets/animal-tier-4.jpg";
 interface BattlePassJourneyProps {
   completedTopicsCount: number;
   totalTopicsCount: number;
-  onOpenCertificateModal: () => void;
+  onOpenCertificateModal?: () => void;
 }
 
 interface ChestReward {
@@ -170,7 +170,7 @@ export function BattlePassJourney({
                 <div
                   onClick={() => {
                     setActiveTooltip(idx);
-                    if (isClaimed) onOpenCertificateModal();
+                    if (isClaimed) onOpenCertificateModal?.();
                   }}
                   className={`relative flex items-center gap-3 cursor-pointer group z-20 ${
                     isLeft ? "flex-row justify-start pl-1" : "flex-row justify-end pr-1"
@@ -360,7 +360,7 @@ export function BattlePassJourney({
                   className="absolute -translate-x-1/2 flex flex-col items-center text-center group cursor-pointer"
                   onClick={() => {
                     setActiveTooltip(idx);
-                    if (isClaimed) onOpenCertificateModal();
+                    if (isClaimed) onOpenCertificateModal?.();
                   }}
                 >
                   {/* Floating Action Claim Popup */}

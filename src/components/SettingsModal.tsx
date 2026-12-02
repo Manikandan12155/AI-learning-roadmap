@@ -5,14 +5,11 @@ import {
   User,
   Compass,
   KeyRound,
-  ShieldCheck,
-  Check,
   Sparkles,
-  ExternalLink,
   LogOut,
   Moon,
   Sun,
-  Layers,
+  ChevronRight,
 } from "lucide-react";
 
 interface SettingsModalProps {
@@ -58,85 +55,57 @@ export function SettingsModal({
     currentUser?.email?.split("@")[0] ||
     "Guest Explorer";
 
-  const userEmail = currentUser?.email || "Not signed in";
-  const userAvatar = currentUser?.user_metadata?.avatar_url;
-  const progressPct = Math.round((completedTopicsCount / totalTopicsCount) * 100);
+  const progressPct = totalTopicsCount > 0 ? Math.round((completedTopicsCount / totalTopicsCount) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl border border-border/80 bg-card shadow-2xl p-6 sm:p-7 space-y-6 overflow-hidden">
-        {/* Ambient Top Glow */}
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-primary/20 rounded-full blur-2xl pointer-events-none" />
-
-        {/* Modal Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-border">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="w-full max-w-2xl rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-muted/30">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-surface-2 border border-border grid place-items-center text-primary">
-              <Settings className="h-4 w-4" />
+            <div className="h-9 w-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+              <Settings className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-foreground">Preferences &amp; Settings</h3>
-              <p className="text-xs text-muted-foreground">Manage profile, learning journey, and AI keys</p>
+              <h2 className="text-base font-bold text-foreground">Settings</h2>
+              <p className="text-xs text-muted-foreground">Manage your account, appearance &amp; AI tools</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-full border border-border hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground transition"
+            className="h-8 w-8 rounded-full border border-border bg-background hover:bg-muted grid place-items-center text-muted-foreground hover:text-foreground transition"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Profile Card Section */}
-        <div className="p-4 rounded-xl border border-border bg-surface-2/40 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <User className="h-3 w-3 text-primary" /> Profile Account
-            </span>
-            {currentUser ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                <ShieldCheck className="h-3 w-3" /> Cloud Synced
-              </span>
-            ) : (
-              <span className="text-[11px] font-mono text-amber bg-amber/10 px-2 py-0.5 rounded-full border border-amber/20">
-                Guest Mode
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt={userDisplayName}
-                className="w-12 h-12 rounded-full object-cover border-2 border-primary/50 shadow-glow"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-full bg-primary/20 border-2 border-primary/40 text-primary-glow text-lg font-bold grid place-items-center uppercase">
-                {userDisplayName.slice(0, 1)}
+        {/* Windows-style Card Grid */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* Profile Card */}
+          <div className="rounded-xl border border-border bg-muted/20 p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary overflow-hidden">
+                {currentUser?.user_metadata?.avatar_url ? (
+                  <img src={currentUser.user_metadata.avatar_url} alt={userDisplayName} className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-5 w-5" />
+                )}
               </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <h4 className="font-display font-semibold text-foreground text-sm truncate">
-                {userDisplayName}
-              </h4>
-              <p className="text-xs text-muted-foreground truncate">{userEmail}</p>
-              <div className="mt-1 flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
-                <span>Progress: {progressPct}%</span>
-                <span>•</span>
-                <span>{completedTopicsCount}/{totalTopicsCount} topics</span>
+              <div>
+                <p className="text-sm font-bold text-foreground">{userDisplayName}</p>
+                <p className="text-xs text-muted-foreground">
+                  {currentUser?.email || "Not signed in"} • {completedTopicsCount}/{totalTopicsCount} topics ({progressPct}%)
+                </p>
               </div>
             </div>
-          </div>
-
-          <div className="pt-2 flex gap-2">
             {currentUser ? (
               <button
                 onClick={() => {
                   onSignOut();
                   onClose();
                 }}
-                className="w-full py-2 px-3 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition inline-flex items-center justify-center gap-1.5"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 text-xs font-semibold text-red-400 hover:bg-red-500/20 transition"
               >
                 <LogOut className="h-3.5 w-3.5" /> Sign Out
               </button>
@@ -146,125 +115,103 @@ export function SettingsModal({
                   onClose();
                   onOpenAuthModal();
                 }}
-                className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-primary text-black text-xs font-semibold hover:opacity-95 shadow-[0_0_12px_rgba(52,199,89,0.3)] transition inline-flex items-center justify-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition"
               >
-                Sign In with Google to Sync
+                Sign In
               </button>
             )}
           </div>
-        </div>
 
-        {/* Journey Track Toggle Section */}
-        <div className="p-4 rounded-xl border border-border bg-surface-2/40 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <Compass className="h-4 w-4 text-primary" />
-                <span className="text-sm font-semibold text-foreground">Journey Track Mode</span>
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-primary/10 text-primary-glow border border-primary/20">
-                  Recommended
-                </span>
+          {/* 2-Column Settings Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Appearance Card */}
+            <button
+              onClick={onToggleTheme}
+              className="text-left rounded-xl border border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 p-4 transition flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  {theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-foreground">Appearance</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Current: {theme === "dark" ? "Dark Mode" : "Light Mode"}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Step-by-step sequential learning. Level mudicha dhaan next level unlock aagum; matha topics blurred-ah irukum.
-              </p>
-            </div>
+              <span className="text-[11px] font-semibold text-primary">Switch</span>
+            </button>
 
-            {/* Apple macOS 27 Style Toggle (#34C759) */}
+            {/* Battle Pass Journey Card */}
             <button
               onClick={onToggleJourneyTrack}
-              type="button"
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                journeyTrack ? "bg-[#34C759]" : "bg-neutral-700"
-              }`}
+              className="text-left rounded-xl border border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 p-4 transition flex items-center justify-between gap-3"
             >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <Compass className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-foreground">Battle Pass Track</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {journeyTrack ? "Visible on home" : "Hidden"}
+                  </p>
+                </div>
+              </div>
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                  journeyTrack ? "translate-x-5" : "translate-x-0"
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  journeyTrack ? "bg-emerald-500/20 text-emerald-400" : "bg-muted text-muted-foreground"
                 }`}
-              />
+              >
+                {journeyTrack ? "ON" : "OFF"}
+              </span>
+            </button>
+
+            {/* AI API Keys Card */}
+            <button
+              onClick={() => {
+                onClose();
+                onOpenKeysModal();
+              }}
+              className="text-left rounded-xl border border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 p-4 transition flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <KeyRound className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-foreground">AI API Keys</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {hasApiKey ? `Active: ${activeProviderName || "Configured"}` : "Not configured"}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+
+            {/* AI Lab Card */}
+            <button
+              onClick={() => {
+                onClose();
+                onOpenAILabModal();
+              }}
+              className="text-left rounded-xl border border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 p-4 transition flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-foreground">AI Study Lab</p>
+                  <p className="text-[11px] text-muted-foreground">Open interactive coding labs</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
           </div>
-          <div className="text-[11px] font-mono text-muted-foreground/80 pt-1">
-            Status: {journeyTrack ? (
-              <span className="text-emerald-400">ON (Strict Step-by-Step Prerequisite Flow)</span>
-            ) : (
-              <span className="text-amber">OFF (Open Sandbox Mode — All Levels Explorable)</span>
-            )}
-          </div>
-        </div>
-
-        {/* AI Key Manager Integration */}
-        <div className="p-4 rounded-xl border border-border bg-surface-2/40 flex items-center justify-between">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-foreground">AI API Keys</span>
-              {hasApiKey && (
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  {activeProviderName || "Active"}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Manage free keys for Gemini, Groq, Cerebras, OpenRouter &amp; Together.
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              onClose();
-              onOpenKeysModal();
-            }}
-            className="px-3.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary-glow text-xs font-mono font-medium transition"
-          >
-            Configure →
-          </button>
-        </div>
-
-        {/* AI - LAB Workspace Option */}
-        <div className="p-4 rounded-xl border border-amber/30 bg-amber/5 flex items-center justify-between relative overflow-hidden group">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber" />
-              <span className="text-sm font-semibold text-foreground">AI - LAB Workspace</span>
-              <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber/15 text-amber border border-amber/30">
-                Colab &amp; Kaggle
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Hands-on experiments, 1-click Google Colab launch, &amp; Kaggle token sync.
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              onClose();
-              onOpenAILabModal();
-            }}
-            className="px-3.5 py-1.5 rounded-lg border border-amber/50 bg-amber/20 hover:bg-amber/30 text-amber text-xs font-mono font-medium transition flex items-center gap-1 shadow-sm whitespace-nowrap"
-          >
-            Open Lab Window →
-          </button>
-        </div>
-
-        {/* Theme & Aesthetics */}
-        <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-border bg-surface-2/30">
-          <div className="flex items-center gap-2">
-            {theme === "dark" ? (
-              <Moon className="h-4 w-4 text-primary" />
-            ) : (
-              <Sun className="h-4 w-4 text-amber" />
-            )}
-            <span className="text-xs font-medium text-foreground">Theme Mode</span>
-          </div>
-          <button
-            onClick={onToggleTheme}
-            className="h-8 px-3 rounded-lg border border-border bg-surface hover:bg-surface-2 text-xs font-mono transition"
-          >
-            {theme === "dark" ? "Dark Theme" : "Light Theme"}
-          </button>
         </div>
       </div>
     </div>
   );
 }
-

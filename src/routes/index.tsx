@@ -79,6 +79,7 @@ import {
 } from "@/components/Icons3D";
 import { supabase, isSupabaseConfigured } from "@/utils/supabaseClient";
 import { syncUserProgressToCloud, loadUserProgressFromCloud, syncSuspiciousActivityToCloud } from "@/utils/progressSync";
+import { loadRoadmapFromDb } from "@/utils/roadmapDb";
 import { AINewsModal } from "@/components/AINewsModal";
 import { AI_PROVIDERS } from "@/data/aiProviders";
 import { AIRouterPipelines } from "@/components/AIRouterPipelines";
@@ -301,12 +302,22 @@ function HomePage() {
     }
   }, []);
 
+  const [syncStatus, setSyncStatus] = useState<"synced" | "syncing" | "offline">("synced");
+  const [roadmapData, setRoadmapData] = useState<Level[]>([]);
+
+  useEffect(() => {
+    loadRoadmapFromDb().then((levels) => {
+      if (levels && levels.length > 0) setRoadmapData(levels);
+    });
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem("neura_roadmap_v1", JSON.stringify(state));
 
       // Auto-sync to Supabase Cloud whenever user toggles any topic
       if (currentUser?.id && isSupabaseConfigured) {
+        setSyncStatus("syncing");
         const doneCount = Object.values(state).filter(Boolean).length;
         let tier = 0;
         if (doneCount >= 583) tier = 4;
@@ -326,7 +337,7 @@ function HomePage() {
             full_name: currentUser.user_metadata?.full_name || currentUser.user_metadata?.name,
             avatar_url: currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture,
           }
-        );
+        ).then((ok) => setSyncStatus(ok ? "synced" : "offline"));
       }
     } catch (e) {
       console.error(e);
@@ -370,6 +381,29 @@ function HomePage() {
   });
   const [activeUpdateModal, setActiveUpdateModal] = useState<RoadmapUpdateItem | null>(null);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
+  const [quizGateTopicKey, setQuizGateTopicKey] = useState<string | null>(null);
+  const [quizAnswer, setQuizAnswer] = useState("");
+  const [studyVideoTopic, setStudyVideoTopic] = useState<string | null>(null);
+  const [studyVideoId, setStudyVideoId] = useState<string | null>(null);
+  const [studyVideoLoading, setStudyVideoLoading] = useState(false);
+
+  async function openInAppStudyVideo(topicName: string) {
+    setStudyVideoTopic(topicName);
+    setStudyVideoId(null);
+    setStudyVideoLoading(true);
+    try {
+      const res = await fetch(`/api/yt-search?q=${encodeURIComponent(topicName + " AI ML tutorial")}`);
+      const isJson = res.headers.get("content-type")?.includes("application/json");
+      if (res.ok && isJson) {
+        const data = await res.json();
+        if (data?.videoId) setStudyVideoId(data.videoId);
+      }
+    } catch {
+      // Fallback button in modal handles local dev without /api
+    } finally {
+      setStudyVideoLoading(false);
+    }
+  }
   const [bookmarkedTopics, setBookmarkedTopics] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem("ai_roadmap_bookmarks") || "{}");
@@ -419,6 +453,21 @@ function HomePage() {
     const nextApplied = Array.from(new Set([...appliedUpdateIds, item.id]));
     setAppliedUpdateIds(nextApplied);
     localStorage.setItem("ai_roadmap_applied_updates", JSON.stringify(nextApplied));
+    if (isSupabaseConfigured) {
+      supabase
+        .from("custom_roadmap_topics")
+        .upsert(
+          {
+            id: item.id,
+            level_index: item.levelIndex,
+            section_name: item.sectionName,
+            topic_name: item.suggestedTopic,
+            reason: item.reason,
+          },
+          { onConflict: "id" }
+        )
+        .then(() => {});
+    }
     setActiveUpdateModal(null);
   }
   const lastTickRef = useRef<number>(
@@ -448,6 +497,14 @@ function HomePage() {
 
   function getActiveStudyMsSinceLastTick(): number {
     const now = Date.now();
+    const studyLinkAt = parseInt(localStorage.getItem("ai_roadmap_study_link_at") || "0", 10) || 0;
+    const lastTick = Math.max(
+      lastTickRef.current,
+      parseInt(localStorage.getItem("ai_roadmap_last_tick_at") || "0", 10) || 0
+    );
+    if (studyLinkAt > lastTick) {
+      return now - lastTick;
+    }
     const currentSessionMs =
       lastVisibleAtRef.current > 0 ? now - lastVisibleAtRef.current : 0;
     return activeStudyMsRef.current + currentSessionMs;
@@ -503,7 +560,14 @@ function HomePage() {
       return;
     }
 
-    // Valid tick after 10 min active study gap
+    // Open Knowledge Check gate before marking topic complete
+    setQuizAnswer("");
+    setQuizGateTopicKey(k);
+  }
+
+  function confirmQuizAndCompleteTopic() {
+    if (!quizGateTopicKey || quizAnswer.trim().length < 15) return;
+    const now = Date.now();
     lastTickRef.current = now;
     activeStudyMsRef.current = 0;
     lastVisibleAtRef.current = document.visibilityState === "visible" ? now : 0;
@@ -511,7 +575,9 @@ function HomePage() {
     localStorage.setItem("ai_roadmap_rapid_attempts", "0");
     setCooldownMessage(null);
     setSuspiciousAlert(null);
-    setState((prev) => ({ ...prev, [k]: true }));
+    setState((prev) => ({ ...prev, [quizGateTopicKey]: true }));
+    setQuizGateTopicKey(null);
+    setQuizAnswer("");
   }
   function reset() {
     if (confirm("Reset all progress? Idhu undo aagadhu.")) setState({});
@@ -523,6 +589,109 @@ function HomePage() {
         isOpen={isNewsModalOpen}
         onClose={() => setIsNewsModalOpen(false)}
       />
+      {studyVideoTopic && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-3xl rounded-2xl border border-rose-500/30 bg-card shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Youtube className="h-4 w-4 text-rose-400" />
+                <span className="text-sm font-bold text-foreground truncate">
+                  Study Video: {studyVideoTopic}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStudyVideoTopic(null)}
+                className="text-muted-foreground hover:text-foreground text-sm font-bold px-2"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-black flex items-center justify-center">
+              {studyVideoLoading ? (
+                <span className="text-xs text-muted-foreground">Loading video via YouTube InnerTube...</span>
+              ) : studyVideoId ? (
+                <iframe
+                  src={`https://www.youtube.com/embed/${studyVideoId}?autoplay=1`}
+                  title={studyVideoTopic}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(studyVideoTopic + " AI ML tutorial")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => localStorage.setItem("ai_roadmap_study_link_at", String(Date.now()))}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition"
+                >
+                  Open Tutorial on YouTube ↗
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {quizGateTopicKey && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-emerald-500/30 bg-card p-5 shadow-2xl space-y-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                Knowledge Check Gate
+              </p>
+              <h3 className="text-base font-bold text-foreground mt-1">
+                {quizGateTopicKey.split("::").pop()}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Write 1 key takeaway you learned from this topic (min 15 characters) to mark it complete:
+              </p>
+            </div>
+            <textarea
+              value={quizAnswer}
+              onChange={(e) => setQuizAnswer(e.target.value)}
+              rows={3}
+              placeholder="e.g., Learned how attention weights scale by sqrt(d_k)..."
+              className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground focus:outline-none focus:border-emerald-400"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setQuizGateTopicKey(null)}
+                className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmQuizAndCompleteTopic}
+                disabled={quizAnswer.trim().length < 15}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition disabled:opacity-40"
+              >
+                Verify &amp; Mark Complete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {currentUser && (
+        <div className="fixed bottom-4 left-4 z-40 hidden sm:flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-md backdrop-blur-md">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              syncStatus === "synced"
+                ? "bg-emerald-400"
+                : syncStatus === "syncing"
+                ? "bg-amber-400 animate-pulse"
+                : "bg-red-400"
+            }`}
+          />
+          <span>
+            {syncStatus === "synced"
+              ? "Cloud Synced ✓"
+              : syncStatus === "syncing"
+              ? "Syncing..."
+              : "Offline (Saved locally)"}
+          </span>
+        </div>
+      )}
       <ContentProtection currentUser={currentUser} />
       {(cooldownMessage || suspiciousAlert) && (
         <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm">
@@ -665,7 +834,6 @@ function HomePage() {
         <BattlePassJourney
           completedTopicsCount={done}
           totalTopicsCount={TOTAL_TOPICS}
-          onOpenCertificateModal={() => {}}
           />
 
         <Controls
@@ -686,7 +854,7 @@ function HomePage() {
               }
               return true;
             }).map((lvl, lIdx) => {
-              const isLocked = !currentUser && lIdx > 1; // Level 0 & Level 1 are free preview. Level 2+ are locked without login.
+              const isLocked = !currentUser && lIdx > 0; // Only Level 0 (Foundation) is previewable. Level 1+ locked without login.
 
               // Journey Track Prerequisite Logic:
               // If journeyTrack is enabled, level N requires level N-1 to be completed
@@ -725,8 +893,8 @@ function HomePage() {
                     setOpenLevels((p) => ({ ...p, [lIdx]: v }));
                   }}
                   onToggle={(k) => {
-                    if (isLocked) {
-                      setAuthReason(`Sign in with Google to mark progress in Level ${lIdx.toString().padStart(2, "0")}: ${lvl.short}.`);
+                    if (!currentUser || isLocked) {
+                      setAuthReason("Sign in with Google to track your progress and mark topics complete.");
                       setIsAuthModalOpen(true);
                       return;
                     }
@@ -749,6 +917,7 @@ function HomePage() {
                     setActiveLabTopic(topicName);
                     setIsAILabModalOpen(true);
                   }}
+                  onWatchVideo={(topicName) => openInAppStudyVideo(topicName)}
                   filter={filter}
                   query={query.trim().toLowerCase()}
                 />
@@ -2101,6 +2270,7 @@ function LevelCard({
   onToggle,
   onAskAi,
   onOpenLab,
+  onWatchVideo,
   filter,
   query,
   isLocked = false,
@@ -2424,17 +2594,18 @@ Please cover:
                           </span>
                         )}
 
-                        {/* 📺 Direct YouTube Tutorial Search */}
-                        <a
-                          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(tp.name + " AI ML tutorial")}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={`Watch top video tutorial on "${tp.name}"`}
-                          onClick={(e) => e.stopPropagation()}
+                        {/* 📺 In-App YouTube Tutorial Player */}
+                        <button
+                          type="button"
+                          title={`Watch video tutorial on "${tp.name}"`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onWatchVideo?.(tp.name);
+                          }}
                           className="ml-0.5 p-1 rounded-full hover:bg-rose-500/20 text-muted-foreground hover:text-rose-400 transition-all opacity-80 hover:opacity-100"
                         >
                           <Youtube className="h-3 w-3" />
-                        </a>
+                        </button>
 
                         {/* 🌐 Wikipedia Theory Reference */}
                         <a

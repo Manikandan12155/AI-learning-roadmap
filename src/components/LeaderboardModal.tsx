@@ -48,25 +48,7 @@ export function LeaderboardModal({ isOpen, onClose, currentUserId }: Leaderboard
     async function fetchLeaderboard() {
       setLoading(true);
       if (!isSupabaseConfigured) {
-        // Fallback mock leaderboard if Supabase isn't reachable
-        setUsers([
-          {
-            id: "1",
-            full_name: "Aiswarya Babu",
-            avatar_url: "https://lh3.googleusercontent.com/a/ACg8ocLBu6qSmn1GPuHmjdyRlfufo1ZwL-xlTBsvw8DsIGvXmz4ri9As=s96-c",
-            completed_topics_count: 65,
-            unlocked_tier: 1,
-            last_active_at: new Date().toISOString(),
-          },
-          {
-            id: "2",
-            full_name: "Manikandan R",
-            avatar_url: "",
-            completed_topics_count: 280,
-            unlocked_tier: 3,
-            last_active_at: new Date().toISOString(),
-          },
-        ]);
+        setUsers([]);
         setLoading(false);
         return;
       }
@@ -105,8 +87,9 @@ export function LeaderboardModal({ isOpen, onClose, currentUserId }: Leaderboard
 
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground transition z-10"
+          className="absolute top-4 right-4 h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-foreground transition z-20 cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>

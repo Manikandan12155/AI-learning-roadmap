@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Newspaper, ExternalLink, X, RefreshCw, Flame, Clock } from "lucide-react";
+import { Newspaper, ExternalLink, X, RefreshCw, Flame, Clock, Search } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/utils/supabaseClient";
 
 interface NewsItem {
@@ -32,6 +32,7 @@ export function AINewsModal({ isOpen, onClose }: AINewsModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTopic, setActiveTopic] = useState("ai");
+  const [searchQuery, setSearchQuery] = useState("");
   const lastManualRefreshRef = useRef<number>(0);
 
   async function loadNews(topicId = activeTopic, forceRefresh = false) {
@@ -259,6 +260,15 @@ export function AINewsModal({ isOpen, onClose }: AINewsModalProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            <div className="relative hidden sm:block">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search news..."
+                className="h-8 w-40 pl-8 pr-3 rounded-xl border border-white/10 bg-white/5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
             <button
               onClick={() => loadNews(activeTopic, true)}
               disabled={loading}
@@ -289,7 +299,17 @@ export function AINewsModal({ isOpen, onClose }: AINewsModalProps) {
             </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {news.map((item, idx) => {
+            {news
+              .filter((item) => {
+                const q = searchQuery.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  item.title.toLowerCase().includes(q) ||
+                  item.source.toLowerCase().includes(q) ||
+                  item.tags.some((t) => t.toLowerCase().includes(q))
+                );
+              })
+              .map((item, idx) => {
               const isLatest = idx < 3 || Date.now() - new Date(item.publishedAt).getTime() < 48 * 60 * 60 * 1000;
               return (
               <a

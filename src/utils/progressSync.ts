@@ -13,8 +13,8 @@ export async function syncUserProgressToCloud(
   userId: string,
   progress: UserProgressData,
   userMeta?: { email?: string; full_name?: string; avatar_url?: string }
-) {
-  if (!isSupabaseConfigured || !userId) return;
+): Promise<boolean> {
+  if (!isSupabaseConfigured || !userId) return false;
 
   try {
     const payload: any = {
@@ -36,9 +36,12 @@ export async function syncUserProgressToCloud(
 
     if (error) {
       console.warn("Supabase progress sync note (table might need creation in dashboard):", error.message);
+      return false;
     }
+    return true;
   } catch (err) {
     console.warn("Progress sync error:", err);
+    return false;
   }
 }
 

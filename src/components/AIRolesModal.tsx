@@ -113,7 +113,12 @@ export function AIRolesModal({ isOpen, onClose }: AIRolesModalProps) {
   const letters = useMemo(() => Object.keys(rolesByLetter).sort(), [rolesByLetter]);
 
   const [activeLetter, setActiveLetter] = useState<string>(() => letters[0] ?? "A");
-  const activeRoles = rolesByLetter[activeLetter] ?? [];
+  const [roleSearch, setRoleSearch] = useState("");
+  const activeRoles = roleSearch.trim()
+    ? Object.values(rolesByLetter)
+        .flat()
+        .filter((r) => r.title.toLowerCase().includes(roleSearch.trim().toLowerCase()))
+    : (rolesByLetter[activeLetter] ?? []);
   const [selectedRole, setSelectedRole] = useState<RoleItem | null>(
     () => activeRoles[0] ?? null
   );
@@ -353,13 +358,21 @@ export function AIRolesModal({ isOpen, onClose }: AIRolesModalProps) {
 
             {/* Right: Specification (Roles & Responsibilities Scrollable) */}
             <div className="md:col-span-7 flex flex-col rounded-2xl border border-border bg-surface-2/20 overflow-hidden min-h-[260px]">
-              <div className="px-4 py-3 border-b border-border bg-surface-2/50 flex items-center justify-between shrink-0">
+              <div className="px-4 py-3 border-b border-border bg-surface-2/50 flex items-center justify-between gap-2 shrink-0">
                 <h3 className="text-sm font-bold text-foreground tracking-wide">
                   AI Roles ({activeRoles.length})
                 </h3>
-                <span className="text-xs font-mono text-primary font-semibold">
-                  [{activeLetter}]
-                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    value={roleSearch}
+                    onChange={(e) => setRoleSearch(e.target.value)}
+                    placeholder="Search roles..."
+                    className="h-7 w-36 px-2.5 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  />
+                  <span className="text-xs font-mono text-primary font-semibold">
+                    [{roleSearch.trim() ? "ALL" : activeLetter}]
+                  </span>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">

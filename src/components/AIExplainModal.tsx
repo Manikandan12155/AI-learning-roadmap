@@ -240,6 +240,45 @@ What breaks in production? Common mistakes or scaling bottlenecks.
                 >
                   Regenerate
                 </button>
+                <span className="text-border">|</span>
+                <button
+                  onClick={async () => {
+                    if (!savedKey || !topicContext || loading) return;
+                    setLoading(true);
+                    setError(null);
+                    try {
+                      const res = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${savedKey}`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            contents: [
+                              {
+                                parts: [
+                                  {
+                                    text: `Create a quick 3-question multiple choice quiz on "${topicContext.topicName}" (from ${topicContext.sectionName}). Show options A, B, C, D and put the correct answers at the very bottom.`,
+                                  },
+                                ],
+                              },
+                            ],
+                          }),
+                        }
+                      );
+                      const data = await res.json();
+                      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                      if (text) setExplanation(text);
+                    } catch {
+                      setError("Failed to generate quick quiz.");
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  disabled={loading}
+                  className="text-emerald-400 hover:underline font-medium inline-flex items-center gap-1"
+                >
+                  Quick Quiz
+                </button>
                 {onOpenKeySettings && (
                   <>
                     <span className="text-border">|</span>
