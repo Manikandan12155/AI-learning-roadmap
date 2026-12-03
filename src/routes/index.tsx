@@ -31,6 +31,7 @@ import {
   Newspaper,
   Mic,
   Wand2,
+  Terminal,
   Lock,
   Settings,
   Award,
@@ -85,6 +86,7 @@ import { loadRoadmapFromDb } from "@/utils/roadmapDb";
 import { AINewsModal } from "@/components/AINewsModal";
 import { AIMockInterviewModal } from "@/components/AIMockInterviewModal";
 import { PromptPlaygroundModal } from "@/components/PromptPlaygroundModal";
+import { AIIDEsModal } from "@/components/AIIDEsModal";
 import { AI_PROVIDERS } from "@/data/aiProviders";
 import { AIRouterPipelines } from "@/components/AIRouterPipelines";
 import heroImg from "@/assets/hero-neural.jpg";
@@ -388,6 +390,69 @@ function HomePage() {
   const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
   const [mockInterviewTopic, setMockInterviewTopic] = useState<string | null>(null);
   const [isPromptStudioOpen, setIsPromptStudioOpen] = useState(false);
+  const [isIDEsModalOpen, setIsIDEsModalOpen] = useState(false);
+  const [tourStep, setTourStep] = useState<number | null>(() => {
+    try {
+      return localStorage.getItem("scg_tour_done_v1") ? null : 0;
+    } catch {
+      return null;
+    }
+  });
+
+  const TOUR_STEPS = [
+    {
+      target: "#roadmap-search-input",
+      title: "1. Search & Study Roadmap",
+      desc: "Search any of 583+ topics (Ctrl+K). Start with Foundation — each topic requires 10-min active study + Knowledge Check.",
+    },
+    {
+      target: '[title="AI Prompt Studio"]',
+      title: "2. AI Prompt Studio",
+      desc: "Click here to score your prompts (/10) and get an enhanced Pro Prompt using any AI key.",
+    },
+    {
+      target: '[title="Live AI News"]',
+      title: "3. Live Dev & AI News",
+      desc: "Click here for the latest 3-month AI & developer news from Dev.to, GNews, and NewsData.",
+    },
+    {
+      target: '[title="AI Roles (A–Z)"]',
+      title: "4. AI Roles Explorer",
+      desc: "Explore A–Z AI career roles, salaries, and responsibilities.",
+    },
+  ];
+
+  const [tourRect, setTourRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    if (tourStep === null || !TOUR_STEPS[tourStep]) {
+      setTourRect(null);
+      return;
+    }
+    const el = document.querySelector(TOUR_STEPS[tourStep].target) as HTMLElement | null;
+    if (!el) {
+      setTourRect(null);
+      return;
+    }
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const updateRect = () => {
+      const r = el.getBoundingClientRect();
+      setTourRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+    };
+    const t = setTimeout(updateRect, 250);
+    window.addEventListener("resize", updateRect);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", updateRect);
+    };
+  }, [tourStep]);
+
+  function finishTour() {
+    try {
+      localStorage.setItem("scg_tour_done_v1", "1");
+    } catch {}
+    setTourStep(null);
+  }
   const [quizGateTopicKey, setQuizGateTopicKey] = useState<string | null>(null);
   const [quizAnswer, setQuizAnswer] = useState("");
   const [studyVideoTopic, setStudyVideoTopic] = useState<string | null>(null);
@@ -669,11 +734,89 @@ function HomePage() {
         isOpen={isNewsModalOpen}
         onClose={() => setIsNewsModalOpen(false)}
       />
+      <AIIDEsModal
+        isOpen={isIDEsModalOpen}
+        onClose={() => setIsIDEsModalOpen(false)}
+      />
       <PromptPlaygroundModal
         isOpen={isPromptStudioOpen}
         onClose={() => setIsPromptStudioOpen(false)}
         onOpenKeySettings={() => setIsKeyModalOpen(true)}
       />
+      {tourStep !== null && TOUR_STEPS[tourStep] && (
+        <>
+          {tourRect && (
+            <div
+              className="fixed z-50 pointer-events-none rounded-xl ring-2 ring-emerald-400 shadow-[0_0_25px_rgba(52,211,153,0.7)] transition-all duration-300"
+              style={{
+                top: tourRect.top - 4,
+                left: tourRect.left - 4,
+                width: tourRect.width + 8,
+                height: tourRect.height + 8,
+              }}
+            >
+              <span className="absolute -bottom-3 -right-3 text-lg animate-bounce">👆</span>
+            </div>
+          )}
+          <div
+            className="fixed z-50 w-80 rounded-2xl border border-emerald-500/40 bg-card/95 p-4 shadow-2xl backdrop-blur-md space-y-3 transition-all duration-300"
+            style={
+              tourRect
+                ? {
+                    top: Math.min(window.innerHeight - 200, tourRect.top + tourRect.height + 16),
+                    left: Math.max(16, Math.min(window.innerWidth - 336, tourRect.left)),
+                  }
+                : { bottom: 20, right: 20 }
+            }
+          >
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              Quick Tour • {tourStep + 1}/{TOUR_STEPS.length}
+            </span>
+            <button
+              type="button"
+              onClick={finishTour}
+              className="text-xs text-muted-foreground hover:text-foreground font-bold"
+            >
+              Skip ✕
+            </button>
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-foreground">{TOUR_STEPS[tourStep].title}</h4>
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+              {TOUR_STEPS[tourStep].desc}
+            </p>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <button
+              type="button"
+              onClick={() => setTourStep((s) => (s !== null && s > 0 ? s - 1 : 0))}
+              disabled={tourStep === 0}
+              className="px-3 py-1 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40"
+            >
+              Back
+            </button>
+            {tourStep < TOUR_STEPS.length - 1 ? (
+              <button
+                type="button"
+                onClick={() => setTourStep((s) => (s !== null ? s + 1 : 0))}
+                className="px-3.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition"
+              >
+                Next →
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={finishTour}
+                className="px-3.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition"
+              >
+                Got it! ✓
+              </button>
+            )}
+          </div>
+        </div>
+        </>
+      )}
       <AIMockInterviewModal
         isOpen={isMockInterviewOpen}
         onClose={() => {
@@ -986,6 +1129,14 @@ function HomePage() {
           }
           setIsRolesModalOpen(true);
         }}
+        onOpenIDEsModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to explore AI IDEs.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsIDEsModalOpen(true);
+        }}
         onOpenNewsModal={() => {
           if (!currentUser) {
             setAuthReason("Sign in with Google to read Live AI News.");
@@ -1054,6 +1205,14 @@ function HomePage() {
             return;
           }
           setIsRolesModalOpen(true);
+        }}
+        onOpenIDEsModal={() => {
+          if (!currentUser) {
+            setAuthReason("Sign in with Google to explore AI IDEs.");
+            setIsAuthModalOpen(true);
+            return;
+          }
+          setIsIDEsModalOpen(true);
         }}
         onOpenNewsModal={() => {
           if (!currentUser) {
@@ -1500,6 +1659,7 @@ function Header({
   onOpenAboutModal,
   onOpenNotesModal,
   onOpenRolesModal,
+  onOpenIDEsModal,
   onOpenNewsModal,
   onOpenMockInterview,
   onOpenPromptStudio,
@@ -1521,6 +1681,7 @@ function Header({
   onOpenAboutModal: () => void;
   onOpenNotesModal: () => void;
   onOpenRolesModal: () => void;
+  onOpenIDEsModal: () => void;
   onOpenNewsModal: () => void;
   onOpenMockInterview: () => void;
   onOpenPromptStudio: () => void;
@@ -1573,6 +1734,15 @@ function Header({
             title="Live AI News"
           >
             <Newspaper className="h-4 w-4" />
+          </button>
+
+          {/* AI IDEs Explorer Button */}
+          <button
+            onClick={onOpenIDEsModal}
+            className="h-8 w-8 rounded-full border border-border bg-surface hover:bg-surface-2 grid place-items-center text-muted-foreground hover:text-emerald-400 hover:border-emerald-400/40 transition-all shadow-sm"
+            title="AI IDEs Explorer (A–Z)"
+          >
+            <Terminal className="h-4 w-4" />
           </button>
 
           {/* AI Roles Explorer Button */}
@@ -2263,6 +2433,7 @@ function Hero({
   onOpenAboutModal,
   onOpenNotesModal,
   onOpenRolesModal,
+  onOpenIDEsModal,
   onOpenNewsModal,
   onOpenMockInterview,
   onOpenPromptStudio,
@@ -2274,6 +2445,7 @@ function Hero({
   onOpenAboutModal: () => void;
   onOpenNotesModal: () => void;
   onOpenRolesModal: () => void;
+  onOpenIDEsModal: () => void;
   onOpenNewsModal: () => void;
   onOpenMockInterview: () => void;
   onOpenPromptStudio: () => void;

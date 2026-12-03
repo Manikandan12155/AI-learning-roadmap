@@ -70,14 +70,14 @@
 :root {
   --radius: 0.75rem;
 
-  /* Default Dark Mode (Preserves existing aesthetic 100%) */
-  --background: oklch(0.16 0.015 180);
-  --foreground: oklch(0.96 0.005 180);
-  --surface: oklch(0.2 0.018 180);
-  --surface-2: oklch(0.24 0.02 180);
-  --card: oklch(0.2 0.018 180);
-  --card-foreground: oklch(0.96 0.005 180);
-  --popover: oklch(0.22 0.018 180);
+  /* Default Dark Mode (Obsidian / Midnight Indigo) */
+  --background: oklch(0.12 0.012 265);
+  --foreground: oklch(0.96 0.005 265);
+  --surface: oklch(0.16 0.015 265);
+  --surface-2: oklch(0.2 0.018 265);
+  --card: oklch(0.16 0.015 265);
+  --card-foreground: oklch(0.96 0.005 265);
+  --popover: oklch(0.18 0.016 265);
   --popover-foreground: oklch(0.96 0.005 180);
   --primary: oklch(0.72 0.16 160);
   --primary-foreground: oklch(0.15 0.02 180);
