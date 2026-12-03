@@ -89,7 +89,9 @@ import { PromptPlaygroundModal } from "@/components/PromptPlaygroundModal";
 import { AIIDEsModal } from "@/components/AIIDEsModal";
 import { AI_PROVIDERS } from "@/data/aiProviders";
 import { AIRouterPipelines } from "@/components/AIRouterPipelines";
+import { ChronoClock } from "@/components/ChronoClock";
 import heroImg from "@/assets/hero-neural.jpg";
+import heroVideo from "@/assets/gemini_generated_video_0678ba99.mp4";
 import iconFoundation from "@/assets/icon-foundation.png";
 import iconML from "@/assets/icon-ml.png";
 import iconAgent from "@/assets/icon-agent.png";
@@ -2453,44 +2455,32 @@ function Hero({
   return (
     <section className="relative overflow-hidden">
       <div className="absolute inset-0 -z-10">
-        <img
-          src={heroImg}
-          alt=""
-          width={1920}
-          height={1080}
-          className="h-full w-full object-cover opacity-25"
+        <video
+          src={heroVideo}
+          poster={heroImg}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="h-full w-full object-cover opacity-100"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/85 to-background" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/25 to-background" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
           {/* Left Column: Heading, Description & Stats */}
           <div className="lg:col-span-7 text-left space-y-5">
-            {/* Pill Badge */}
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 backdrop-blur-md shadow-[0_0_15px_-3px_oklch(0.72_0.16_160/0.3)]">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-              </span>
-              <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-primary-glow">
-                Expert Edition · 14 Levels · {TOTAL_TOPICS}+ Topics
-              </span>
-            </div>
-
             {/* Main Headline */}
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.25rem] font-bold leading-[1.08] tracking-tight text-white drop-shadow-sm">
-              The complete <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">AI &amp; ML</span> roadmap.
-              <span className="block mt-1 font-normal text-muted-foreground/90 text-2xl sm:text-3xl leading-snug">
-                From zero to shipping production agents.
+              <span className="block">Talk to AI like a pro.</span>
+              <span className="block bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                Not like a tourist.
+              </span>
+              <span className="block mt-2 font-normal text-muted-foreground/90 text-xl sm:text-2xl leading-snug">
+                Don&apos;t go anywhere. All in here.
               </span>
             </h1>
-
-            {/* Subtext description */}
-            <p className="text-sm sm:text-base text-foreground/80 leading-relaxed font-sans max-w-xl">
-              A guided journey across Python, classical ML, deep learning, LLMs, RAG,
-              autonomous agents, and enterprise AI systems. Track every topic with built-in AI Study Studio.
-            </p>
 
             {/* Curator link button */}
             <div className="flex items-center gap-2 pt-1">
@@ -2508,38 +2498,23 @@ function Hero({
 
             {/* Quick Stat Highlights */}
             <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-xl">
-              <Stat label="Total topics" value={TOTAL_TOPICS} icon={<Target className="h-4 w-4" />} />
-              <Stat label="Completed" value={done} icon={<Check className="h-4 w-4" />} accent />
+              <Stat label="Future Seeds" value={TOTAL_TOPICS} icon={<Target className="h-4 w-4" />} />
+              <Stat label="Rewritten" value={done} icon={<Check className="h-4 w-4" />} accent />
               <Stat
-                label="Levels cleared"
+                label="Dimensions"
                 value={`${completedLevels}/15`}
                 icon={<Trophy className="h-4 w-4" />}
               />
-              <Stat label="Progress" value={`${pct}%`} icon={<Flame className="h-4 w-4" />} accent />
+              <Stat label="Time Travel" value={`${pct}%`} icon={<Flame className="h-4 w-4" />} accent />
             </div>
           </div>
 
-          {/* Right Column: Radial Smart Canvas Analog Clock + AI Providers */}
+          {/* Right Column: Reference Chrono Clock */}
           <div className="lg:col-span-5 flex flex-col justify-center items-center gap-3">
-            <SmartCanvasClockRouter />
+            <ChronoClock />
             <p className="text-[10px] font-mono uppercase tracking-widest text-emerald-300/80 text-center">
-              Don&apos;t waste your time · Build daily consistency
+              AI MOVES FAST · WE MOVE FASTER
             </p>
-            {lastCheckedAt && (
-              <div className="mt-2.5 flex justify-center">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-950/30 px-3 py-1 text-[11px] font-medium text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>
-                    Curriculum Verified Up-to-Date • Last checked:{" "}
-                    {new Date(lastCheckedAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -2560,12 +2535,12 @@ function Stat({
 }) {
   return (
     <div className={`rounded-xl border p-4 glass ${accent ? "border-primary/40 shadow-glow" : ""}`}>
-      <div className="flex items-center gap-2 text-muted-foreground text-xs">
+      <div className={`font-display text-3xl sm:text-4xl font-bold leading-none ${accent ? "text-gradient" : ""}`}>
+        {value}
+      </div>
+      <div className="mt-2 flex items-center gap-1.5 text-muted-foreground text-[10px]">
         {icon}
         <span className="font-mono uppercase tracking-wider">{label}</span>
-      </div>
-      <div className={`mt-2 font-display text-2xl font-semibold ${accent ? "text-gradient" : ""}`}>
-        {value}
       </div>
     </div>
   );
