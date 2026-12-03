@@ -92,6 +92,7 @@ import { AIRouterPipelines } from "@/components/AIRouterPipelines";
 import { ChronoClock } from "@/components/ChronoClock";
 import heroImg from "@/assets/hero-neural.jpg";
 import heroVideo from "@/assets/gemini_generated_video_0678ba99.mp4";
+import bigbangVideo from "@/assets/bigbang.mp4";
 import iconFoundation from "@/assets/icon-foundation.png";
 import iconML from "@/assets/icon-ml.png";
 import iconAgent from "@/assets/icon-agent.png";
@@ -388,6 +389,7 @@ function HomePage() {
     }
   });
   const [activeUpdateModal, setActiveUpdateModal] = useState<RoadmapUpdateItem | null>(null);
+  const [revealStage, setRevealStage] = useState<"curtain" | "bg" | "content">("curtain");
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
   const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
   const [mockInterviewTopic, setMockInterviewTopic] = useState<string | null>(null);
@@ -1106,7 +1108,8 @@ function HomePage() {
           </div>
         </div>
       )}
-      <Header
+      <CurtainHeaderWrapper visible={revealStage === "content"}>
+        <Header
         pct={pct}
         hasApiKey={hasApiKey}
         activeProviderName={activeProviderName}
@@ -1184,9 +1187,17 @@ function HomePage() {
         onOpenLeaderboardModal={() => setIsLeaderboardModalOpen(true)}
         onSignOut={handleSignOut}
       />
-      <DiagonalCurtainReveal />
+      </CurtainHeaderWrapper>
+      <DiagonalCurtainReveal
+        onFadeStart={() => {
+          setRevealStage("bg");
+          setTimeout(() => setRevealStage("content"), 1000);
+        }}
+      />
       <div className="relative z-10 bg-background">
         <Hero
+        bgVisible={revealStage !== "curtain"}
+        contentVisible={revealStage === "content"}
         done={done}
         pct={pct}
         completedLevels={completedLevels}
@@ -1893,66 +1904,119 @@ function Header({
   );
 }
 
-const BENEFITS_ROW_1 = [
-  { title: "14-Level AI Roadmap", sub: "Structured from OS basics to Agents", tag: "ROADMAP" },
-  { title: "AI Study Studio", sub: "Overview, Quiz, Flashcards & Mindmaps", tag: "STUDIO" },
-  { title: "Live Python AI-Lab", sub: "Run code directly in your browser", tag: "LAB" },
+const WORKSPACE_HIGHLIGHTS = [
+  {
+    title: "15-Level AI Roadmap",
+    sub: "Structured from OS & Python basics to production Agents",
+    tag: "ROADMAP",
+    accent: "from-emerald-500/40 via-teal-400/20 to-cyan-500/30",
+    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    icon: "roadmap",
+  },
+  {
+    title: "Photoshop-Style Prompt Studio",
+    sub: "Drag-and-drop AI tools to score & upgrade prompts live",
+    tag: "STUDIO",
+    accent: "from-cyan-500/40 via-sky-400/20 to-emerald-500/30",
+    badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+    icon: "studio",
+  },
+  {
+    title: "Live Python AI-Lab",
+    sub: "Run code & experiment directly in your browser",
+    tag: "LAB",
+    accent: "from-amber-500/35 via-emerald-500/20 to-cyan-500/25",
+    badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+    icon: "lab",
+  },
+  {
+    title: "YouTube + Wiki + AI Tutor",
+    sub: "Curated videos, deep notes, quizzes & flashcards per topic",
+    tag: "LEARN",
+    accent: "from-teal-500/35 via-cyan-500/20 to-indigo-500/25",
+    badgeClass: "bg-teal-500/15 text-teal-300 border-teal-500/30",
+    icon: "learn",
+  },
+  {
+    title: "AI Mock Interviews",
+    sub: "Get grilled on real-world ML & LLM system design",
+    tag: "INTERVIEW",
+    accent: "from-emerald-400/35 via-amber-400/20 to-cyan-400/30",
+    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    icon: "interview",
+  },
+  {
+    title: "Cloud Sync & Daily Streaks",
+    sub: "Save progress across devices & build unstoppable momentum",
+    tag: "SYNC",
+    accent: "from-cyan-400/35 via-emerald-500/20 to-teal-500/30",
+    badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+    icon: "sync",
+  },
 ];
 
-const BENEFITS_ROW_2 = [
-  { title: "YouTube + Wiki + Tutor", sub: "Curated resources on every topic", tag: "LEARN" },
-  { title: "Cloud Progress Sync", sub: "Save streaks & earn certificates", tag: "SYNC" },
-  { title: "583+ Curated Topics", sub: "Production-grade ML & LLM systems", tag: "TOPICS" },
-];
-
-const BENEFITS_ROW_3 = [
-  { title: "Multi-Provider AI", sub: "Gemini, Claude, DeepSeek & OpenAI", tag: "ROUTER" },
-  { title: "100% Free Forever", sub: "Built for serious AI engineers", tag: "OPEN" },
-  { title: "Daily Consistency", sub: "Track goals & build momentum", tag: "STREAK" },
-];
+function renderHighlightIcon(kind: string) {
+  switch (kind) {
+    case "roadmap":
+      return <Target className="h-4 w-4 text-emerald-400" />;
+    case "studio":
+      return <Sparkles className="h-4 w-4 text-cyan-400" />;
+    case "lab":
+      return <Code2 className="h-4 w-4 text-amber-400" />;
+    case "learn":
+      return <BookOpen className="h-4 w-4 text-teal-400" />;
+    case "interview":
+      return <Trophy className="h-4 w-4 text-emerald-400" />;
+    default:
+      return <Flame className="h-4 w-4 text-cyan-400" />;
+  }
+}
 
 function BenefitsMarquee() {
-  const rows = [
-    { items: [...BENEFITS_ROW_1, ...BENEFITS_ROW_1, ...BENEFITS_ROW_1], reverse: false },
-    { items: [...BENEFITS_ROW_2, ...BENEFITS_ROW_2, ...BENEFITS_ROW_2], reverse: true },
-    { items: [...BENEFITS_ROW_3, ...BENEFITS_ROW_3, ...BENEFITS_ROW_3], reverse: false },
-  ];
-
   return (
-    <div className="relative w-full overflow-hidden border-y border-border/60 bg-surface/40 backdrop-blur-md py-4 space-y-3 select-none">
-      {rows.map((row, rIdx) => (
-        <div
-          key={rIdx}
-          className={`${row.reverse ? "animate-marquee-reverse" : "animate-marquee"} flex items-center gap-4`}
-        >
-          {row.items.map((benefit, idx) => (
+    <section className="relative w-full border-y border-border/50 bg-surface/30 backdrop-blur-md py-8 sm:py-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+              Everything inside your workspace
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-emerald-400/80">
+            100% Free · Zero Setup
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {WORKSPACE_HIGHLIGHTS.map((item) => (
             <div
-              key={idx}
-              className="relative w-64 shrink-0 p-[1.5px] rounded-2xl overflow-hidden shadow-[0_0_20px_rgba(52,199,89,0.15)]"
+              key={item.title}
+              className={`group relative rounded-2xl p-[1px] bg-gradient-to-br ${item.accent} hover:shadow-[0_0_28px_-6px_rgba(16,185,129,0.28)] transition-all duration-300`}
             >
-              {/* Rotating Rainbow Border Glow */}
-              <div className="absolute -inset-[100%] animate-[spin_4s_linear_infinite] bg-[conic-gradient(from_0deg,#ff0080,#ff8c00,#34C759,#00d2ff,#7928ca,#ff0080)] pointer-events-none" />
-              <div className="relative z-10 w-full h-full p-3 rounded-[14.5px] bg-[#070e0b]/95 backdrop-blur-xl flex items-start gap-3">
-                <div className="h-9 w-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 grid place-items-center text-emerald-400 shrink-0">
-                  <Sparkles className="h-4 w-4" />
+              <div className="h-full w-full rounded-[15px] bg-[#070e0b]/95 backdrop-blur-xl p-4 flex items-start gap-3.5">
+                <div className="h-10 w-10 rounded-xl bg-white/[0.04] border border-white/10 grid place-items-center shrink-0 group-hover:scale-105 transition-transform">
+                  {renderHighlightIcon(item.icon)}
                 </div>
-                <div className="min-w-0">
-                  <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 mb-1">
-                    {benefit.tag}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-md border text-[9px] font-mono font-bold uppercase tracking-wider ${item.badgeClass}`}
+                  >
+                    {item.tag}
                   </span>
-                  <h4 className="font-display font-bold text-xs text-white truncate">
-                    {benefit.title}
+                  <h4 className="font-display font-bold text-sm text-white leading-snug">
+                    {item.title}
                   </h4>
-                  <p className="text-[10px] text-neutral-400 truncate mt-0.5">
-                    {benefit.sub}
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {item.sub}
                   </p>
                 </div>
               </div>
             </div>
           ))}
         </div>
-      ))}
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -2060,157 +2124,75 @@ function CobaltGlassFallback() {
   );
 }
 
-function DiagonalCurtainReveal() {
-  const [countdown, setCountdown] = useState<number | null>(null);
-  const [isOpening, setIsOpening] = useState(false);
-  const [isGone, setIsGone] = useState(() => {
-    try {
-      const last = parseInt(localStorage.getItem("scg_curtain_last_entered_at") || "0", 10);
-      return last > 0 && Date.now() - last < 30 * 60 * 1000;
-    } catch {
-      return false;
-    }
-  });
-  const isDetonating = countdown !== null;
-  const [now, setNow] = useState(() => new Date());
-  const [hasWebGL] = useState(() => {
-    try {
-      const c = document.createElement("canvas");
-      return !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
-    } catch {
-      return false;
-    }
-  });
+function CurtainHeaderWrapper({ children, visible }: { children: React.ReactNode; visible: boolean }) {
+  return (
+    <div
+      className={`sticky top-0 z-40 transition-all duration-[2000ms] ease-out ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
 
-  useEffect(() => {
-    if (isGone) return;
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, [isGone]);
+function DiagonalCurtainReveal({ onFadeStart }: { onFadeStart: () => void }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isFadingOut, setIsFadingOut] = useState(false);
+  const [isGone, setIsGone] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   if (isGone) return null;
 
-  const handleOpen = () => {
-    if (isDetonating || isOpening) return;
-    try {
-      localStorage.setItem("scg_curtain_last_entered_at", String(Date.now()));
-    } catch {}
-    setCountdown(3);
-    setTimeout(() => setCountdown(2), 1000);
-    setTimeout(() => setCountdown(1), 2000);
-    setTimeout(() => {
-      setCountdown(null);
-      setIsOpening(true);
-      window.dispatchEvent(new Event("scg-curtain-opened"));
-      setTimeout(() => setIsGone(true), 950);
-    }, 3000);
+  const finishReveal = () => {
+    if (isFadingOut) return;
+    setIsFadingOut(true);
+    onFadeStart();
+    window.dispatchEvent(new Event("scg-curtain-opened"));
+    setTimeout(() => setIsGone(true), 2000);
   };
 
-  const ease = "transition-transform duration-[900ms] ease-[cubic-bezier(0.77,0,0.175,1)] will-change-transform";
+  const handleOpen = () => {
+    if (isPlaying || isFadingOut) return;
+    setIsPlaying(true);
+
+    const video = videoRef.current;
+    if (video) {
+      video.currentTime = 0;
+      video.play().catch(() => {
+        finishReveal();
+      });
+    } else {
+      finishReveal();
+    }
+  };
 
   return (
     <div
       onClick={handleOpen}
-      className={`fixed inset-0 z-[150] overflow-hidden select-none cursor-pointer ${
-        isOpening ? "pointer-events-none" : ""
+      className={`fixed inset-0 z-[150] bg-black overflow-hidden select-none cursor-pointer transition-opacity duration-[2000ms] ease-out ${
+        isFadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      {/* SVG Fibre-Tear Turbulence Filter for Jagged Paper-Rip Edges */}
-      <svg className="hidden">
-        <defs>
-          <filter id="fibre-tear-edge">
-            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </defs>
-      </svg>
-
-      {/* Top Triangle (Fibre-Torn Edge) */}
-      <div
-        style={{ clipPath: "polygon(0 0, 100% 0, 50% 50%)", filter: "url(#fibre-tear-edge)" }}
-        className={`absolute -inset-3 bg-[#050b08] ${ease} ${isOpening ? "-translate-y-full" : "translate-y-0"}`}
+      {/* Preloaded Seamless Big Bang Video (no controls, pitch-black blend) */}
+      <video
+        ref={videoRef}
+        src={bigbangVideo}
+        preload="auto"
+        muted
+        playsInline
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (isPlaying && !isFadingOut && v.duration > 2 && v.currentTime >= v.duration - 2) {
+            finishReveal();
+          }
+        }}
+        onEnded={finishReveal}
+        onError={() => {
+          if (isPlaying) finishReveal();
+        }}
+        className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-100"
       />
-      {/* Bottom Triangle (Fibre-Torn Edge) */}
-      <div
-        style={{ clipPath: "polygon(0 100%, 100% 100%, 50% 50%)", filter: "url(#fibre-tear-edge)" }}
-        className={`absolute -inset-3 bg-[#050b08] ${ease} ${isOpening ? "translate-y-full" : "translate-y-0"}`}
-      />
-      {/* Left Triangle (Fibre-Torn Edge) */}
-      <div
-        style={{ clipPath: "polygon(0 0, 50% 50%, 0 100%)", filter: "url(#fibre-tear-edge)" }}
-        className={`absolute -inset-3 bg-[#07100c] ${ease} ${isOpening ? "-translate-x-full" : "translate-x-0"}`}
-      />
-      {/* Right Triangle (Fibre-Torn Edge) */}
-      <div
-        style={{ clipPath: "polygon(100% 0, 100% 100%, 50% 50%)", filter: "url(#fibre-tear-edge)" }}
-        className={`absolute -inset-3 bg-[#07100c] ${ease} ${isOpening ? "translate-x-full" : "translate-x-0"}`}
-      />
-
-      {/* Glowing X-Cut Diagonal Laser Seams */}
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300 ${
-          isOpening ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        <line x1="0" y1="0" x2="100" y2="100" stroke="rgba(52,199,89,0.35)" strokeWidth="0.25" />
-        <line x1="100" y1="0" x2="0" y2="100" stroke="rgba(52,199,89,0.35)" strokeWidth="0.25" />
-      </svg>
-
-      {/* Explosion Shockwave, Flash & Full-Screen White Smoke */}
-      {isOpening && (
-        <div className="fixed inset-0 pointer-events-none z-30 flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 bg-white/85 backdrop-blur-md animate-[pulse_0.9s_ease-out_1] opacity-0" />
-          <div className="w-[45vw] h-[45vw] rounded-full bg-white/95 blur-3xl animate-[ping_0.85s_cubic-bezier(0,0,0.2,1)_1] opacity-0" />
-          <div className="absolute w-[75vw] h-[75vw] rounded-full bg-white/75 blur-[90px] animate-[ping_1s_cubic-bezier(0,0,0.2,1)_1] opacity-0" />
-          <div className="absolute w-72 h-72 rounded-full border-4 border-white/90 shadow-[0_0_100px_rgba(255,255,255,0.95)] animate-[ping_0.7s_cubic-bezier(0,0,0.2,1)_1] opacity-0" />
-        </div>
-      )}
-
-      {/* Center Seal Trigger */}
-      <div
-        className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-500 ${
-          isOpening ? "opacity-0 scale-[2.2]" : "opacity-100 scale-100"
-        }`}
-      >
-        <div
-          className={`relative group flex flex-col items-center gap-3 ${
-            isDetonating ? "animate-[pulse_0.12s_ease-in-out_infinite] scale-110" : ""
-          }`}
-        >
-          <div
-            className={`relative w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden transition-all duration-150 ${
-              isDetonating
-                ? "shadow-[0_0_90px_rgba(239,68,68,0.95)] ring-4 ring-red-500/90 brightness-150"
-                : "shadow-[0_0_60px_rgba(20,0,246,0.35)] group-hover:scale-105"
-            }`}
-          >
-            {hasWebGL ? <CobaltSprite /> : <CobaltGlassFallback />}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-10">
-              {isDetonating ? (
-                <div className="font-mono text-5xl sm:text-6xl font-black text-red-400 drop-shadow-[0_0_20px_rgba(239,68,68,0.95)] tabular-nums">
-                  {countdown}
-                </div>
-              ) : (
-                <div className="font-mono text-xl sm:text-2xl font-bold tracking-wider text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] tabular-nums">
-                  {now
-                    .toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      second: "2-digit",
-                      hour12: true,
-                    })
-                    .replace(/\s?(AM|PM)$/i, "")}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="px-4 py-1.5 rounded-full bg-black/80 border border-emerald-500/40 backdrop-blur-xl text-xs font-mono font-bold uppercase tracking-[0.25em] text-emerald-300 shadow-lg">
-            Tap to Enter
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -2428,6 +2410,8 @@ function SmartCanvasClockRouter() {
 }
 
 function Hero({
+  bgVisible,
+  contentVisible,
   done,
   pct,
   completedLevels,
@@ -2440,6 +2424,8 @@ function Hero({
   onOpenMockInterview,
   onOpenPromptStudio,
 }: {
+  bgVisible: boolean;
+  contentVisible: boolean;
   done: number;
   pct: number;
   completedLevels: number;
@@ -2454,7 +2440,11 @@ function Hero({
 }) {
   return (
     <section className="relative overflow-hidden">
-      <div className="absolute inset-0 -z-10">
+      <div
+        className={`absolute inset-0 -z-10 transition-opacity duration-[2000ms] ease-out ${
+          bgVisible ? "opacity-100" : "opacity-0"
+        }`}
+      >
         <video
           src={heroVideo}
           poster={heroImg}
@@ -2467,7 +2457,11 @@ function Hero({
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/25 to-background" />
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20">
+      <div
+        className={`mx-auto max-w-7xl px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 transition-all duration-[2000ms] ease-out ${
+          contentVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
+        }`}
+      >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
           {/* Left Column: Heading, Description & Stats */}
           <div className="lg:col-span-7 text-left space-y-5">
